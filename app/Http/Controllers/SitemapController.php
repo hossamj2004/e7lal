@@ -19,16 +19,18 @@ class SitemapController extends Controller
             'priority' => '1.0',
         ];
 
+        $carsLastMod = Car::max('updated_at');
         $urls[] = [
             'loc' => route('cars'),
-            'lastmod' => Car::max('updated_at') ?? now()->toAtomString(),
+            'lastmod' => $carsLastMod ? \Carbon\Carbon::parse($carsLastMod)->toAtomString() : now()->toAtomString(),
             'changefreq' => 'daily',
             'priority' => '0.9',
         ];
 
+        $blogLastMod = BlogPost::published()->max('updated_at');
         $urls[] = [
             'loc' => route('blog.index'),
-            'lastmod' => BlogPost::published()->max('updated_at') ?? now()->toAtomString(),
+            'lastmod' => $blogLastMod ? \Carbon\Carbon::parse($blogLastMod)->toAtomString() : now()->toAtomString(),
             'changefreq' => 'daily',
             'priority' => '0.9',
         ];
