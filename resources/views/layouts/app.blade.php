@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'E7lal.com - بدّل عربيتك')</title>
+    @stack('meta')
 
     <!-- Bootstrap RTL CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
@@ -283,6 +284,9 @@
                         <a class="nav-link {{ request()->routeIs('about') ? 'active' : '' }}" href="{{ route('about') }}">من نحن</a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('blog.*') ? 'active' : '' }}" href="{{ route('blog.index') }}">المدونة</a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('contact') ? 'active' : '' }}" href="{{ route('contact') }}">تواصل معانا</a>
                     </li>
                 </ul>
@@ -334,6 +338,7 @@
                     <ul class="footer-links">
                         <li><a href="{{ route('home') }}">الرئيسية</a></li>
                         <li><a href="{{ route('cars') }}">العربيات المتاحة</a></li>
+                        <li><a href="{{ route('blog.index') }}">المدونة</a></li>
                         <li><a href="{{ route('about') }}">من نحن</a></li>
                         <li><a href="{{ route('contact') }}">تواصل معانا</a></li>
                     </ul>
