@@ -60,10 +60,18 @@ return new class extends Migration
         }
         
         // Step 3: Make column_id not nullable now that all tasks have been updated
-        DB::statement('ALTER TABLE tasks MODIFY column_id BIGINT UNSIGNED NOT NULL');
+        // Note: SQLite doesn't support MODIFY directly, but since we're setting values above,
+        // we can recreate the foreign key constraint without nullable
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement('ALTER TABLE tasks MODIFY column_id BIGINT UNSIGNED NOT NULL');
+        }
         
         // Step 4: Drop the old status column
+        // For SQLite, we need to drop the composite index first
         Schema::table('tasks', function (Blueprint $table) {
+            if (DB::getDriverName() === 'sqlite') {
+                $table->dropIndex(['board_id', 'status', 'position']);
+            }
             $table->dropColumn('status');
         });
     }

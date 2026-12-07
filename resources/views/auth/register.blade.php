@@ -2,6 +2,10 @@
 
 @section('title', 'إنشاء حساب - E7lal.com')
 
+@push('meta')
+    <meta name="robots" content="noindex, nofollow">
+@endpush
+
 @section('content')
 <section class="page-header" style="min-height: 100vh; display: flex; align-items: center; padding: 120px 0 60px;">
     <div class="container">

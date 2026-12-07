@@ -14,7 +14,10 @@ use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\AdminDatabaseController;
 use App\Http\Controllers\Admin\AdminExchangeRequestController;
 use App\Http\Controllers\Admin\AdminTaskController;
+use App\Http\Controllers\Admin\AdminBlogPostController;
 use App\Http\Controllers\TaskBoardController;
+use App\Http\Controllers\BlogController;
+use App\Http\Controllers\SitemapController;
 use App\Models\Car;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +49,11 @@ Route::get('/about', function () {
 
 Route::get('/contact', [ContactController::class, 'index'])->name('contact');
 Route::post('/contact', [ContactController::class, 'submit'])->name('contact.submit');
+
+Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
+Route::get('/blog/{post}', [BlogController::class, 'show'])->name('blog.show');
+
+Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 
 // Task Board routes (public, no login required for viewing/moving)
 Route::get('/tasks', [TaskBoardController::class, 'index'])->name('tasks');
@@ -139,5 +147,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
     Route::get('/boards/create', [AdminTaskController::class, 'createBoard'])->name('tasks.create-board');
     Route::post('/boards', [AdminTaskController::class, 'storeBoard'])->name('tasks.store-board');
     Route::delete('/boards/{board}', [AdminTaskController::class, 'destroyBoard'])->name('tasks.destroy-board');
-   });
+
+    // Blog management
+    Route::resource('blog', AdminBlogPostController::class);
+});
 // Database management

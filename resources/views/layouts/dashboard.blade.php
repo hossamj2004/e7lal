@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
     <title>@yield('title', 'لوحة التحكم - E7lal.com')</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
@@ -183,6 +184,11 @@
                 <div class="sidebar-section">المهام</div>
                 <li><a href="{{ route('admin.tasks.index') }}" class="{{ request()->routeIs('admin.tasks.*') || request()->routeIs('admin.boards.*') ? 'active' : '' }}">
                     <i class="bi bi-kanban"></i> إدارة المهام
+                </a></li>
+
+                <div class="sidebar-section">المحتوى</div>
+                <li><a href="{{ route('admin.blog.index') }}" class="{{ request()->routeIs('admin.blog.*') ? 'active' : '' }}">
+                    <i class="bi bi-journal-text"></i> المدونة
                 </a></li>
 
                 <div class="sidebar-section">النظام</div>
