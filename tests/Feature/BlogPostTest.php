@@ -87,7 +87,7 @@ class BlogPostTest extends TestCase
         $response = $this->get(route('blog.show', $post->slug));
 
         $response->assertStatus(200);
-        $response->assertSee('"@type": "BlogPosting"', false);
+        $response->assertSee('"@type":"BlogPosting"', false);
         $response->assertSee('"headline":', false);
         $response->assertSee('"datePublished":', false);
         $response->assertSee('"dateModified":', false);
@@ -109,12 +109,44 @@ class BlogPostTest extends TestCase
         $response = $this->get(route('blog.show', $post->slug));
 
         $response->assertStatus(200);
-        $response->assertSee('"@type": "BreadcrumbList"', false);
+        $response->assertSee('"@type":"BreadcrumbList"', false);
         $response->assertSee('"itemListElement":', false);
-        $response->assertSee('"position": 1', false);
-        $response->assertSee('"position": 2', false);
-        $response->assertSee('"position": 3', false);
+        $response->assertSee('"position":1', false);
+        $response->assertSee('"position":2', false);
+        $response->assertSee('"position":3', false);
         $response->assertSee('الرئيسية', false);
         $response->assertSee('المدونة', false);
+    }
+
+    public function test_view_renders_without_blade_errors(): void
+    {
+        $post = BlogPost::create([
+            'title' => 'View Compilation Test',
+            'slug' => 'view-test',
+            'body' => 'Check [this link](https://www.e7lal.com/cars) and visit https://www.e7lal.com',
+            'cover_image' => 'https://example.com/image.jpg',
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $response = $this->get(route('blog.show', $post->slug));
+
+        $response->assertStatus(200);
+        
+        $html = $response->getContent();
+        
+        // Verify JSON-LD has literal @context (not Blade-compiled)
+        $this->assertStringContainsString('"@context":"https://schema.org"', $html);
+        $this->assertStringContainsString('"@type":"BlogPosting"', $html);
+        $this->assertStringContainsString('"@type":"BreadcrumbList"', $html);
+        
+        // Verify Markdown link renders as <a href>
+        $this->assertStringContainsString('<a href="https://www.e7lal.com/cars">this link</a>', $html);
+        
+        // Verify bare URL is autolinked
+        $this->assertStringContainsString('<a href="https://www.e7lal.com">https://www.e7lal.com</a>', $html);
+        
+        // Verify cover image is in BlogPosting JSON-LD
+        $this->assertStringContainsString('"image":"https://example.com/image.jpg"', $html);
     }
 }
