@@ -3,7 +3,45 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>E7lal.com - بدّل عربيتك</title>
+    <title>E7lal.com - بدّل عربيتك القديمة بأحدث موديل</title>
+    
+    <meta name="description" content="بدّل عربيتك القديمة بأحدث موديل في E7lal.com! نوفر لك أفضل سيارات مستعملة في مصر بأسعار عادلة وشفافة. اختر من مجموعة واسعة من السيارات المفحوصة.">
+    <link rel="canonical" href="https://www.e7lal.com/">
+    
+    <meta property="og:title" content="E7lal.com - بدّل عربيتك القديمة بأحدث موديل">
+    <meta property="og:description" content="بدّل عربيتك القديمة بأحدث موديل في E7lal.com! نوفر لك أفضل سيارات مستعملة في مصر بأسعار عادلة وشفافة. اختر من مجموعة واسعة من السيارات المفحوصة.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.e7lal.com/">
+    <meta property="og:image" content="https://www.e7lal.com/imgs/logo.png">
+    <meta property="og:locale" content="ar_EG">
+    <meta property="og:site_name" content="E7lal.com">
+    
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="E7lal.com - بدّل عربيتك القديمة بأحدث موديل">
+    <meta name="twitter:description" content="بدّل عربيتك القديمة بأحدث موديل في E7lal.com! نوفر لك أفضل سيارات مستعملة في مصر بأسعار عادلة وشفافة.">
+    <meta name="twitter:image" content="https://www.e7lal.com/imgs/logo.png">
+    
+    @php
+        $organizationSchema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'Organization',
+            'name' => 'E7lal.com',
+            'url' => 'https://www.e7lal.com',
+            'logo' => 'https://www.e7lal.com/imgs/logo.png',
+            'contactPoint' => [
+                '@type' => 'ContactPoint',
+                'telephone' => '+20-122-043-7090',
+                'contactType' => 'customer service',
+                'areaServed' => 'EG',
+                'availableLanguage' => 'ar'
+            ],
+            'openingHours' => 'Sa-Th 09:00-21:00'
+        ];
+    @endphp
+    
+    <script type="application/ld+json">
+        @json($organizationSchema)
+    </script>
 
     <!-- Bootstrap RTL CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css" rel="stylesheet">

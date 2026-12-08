@@ -2,6 +2,24 @@
 
 @section('title', 'من نحن - E7lal.com')
 
+@push('meta')
+    <meta name="description" content="تعرف على E7lal.com - منصتك الموثوقة لتبديل وشراء السيارات المستعملة في مصر. نقدم خدمات شفافة وعادلة لتحصل على أفضل صفقة لسيارتك.">
+    <link rel="canonical" href="https://www.e7lal.com/about">
+    
+    <meta property="og:title" content="من نحن - E7lal.com">
+    <meta property="og:description" content="تعرف على E7lal.com - منصتك الموثوقة لتبديل وشراء السيارات المستعملة في مصر. نقدم خدمات شفافة وعادلة.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.e7lal.com/about">
+    <meta property="og:image" content="https://www.e7lal.com/imgs/logo.png">
+    <meta property="og:locale" content="ar_EG">
+    <meta property="og:site_name" content="E7lal.com">
+    
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="من نحن - E7lal.com">
+    <meta name="twitter:description" content="تعرف على E7lal.com - منصتك الموثوقة لتبديل وشراء السيارات المستعملة في مصر.">
+    <meta name="twitter:image" content="https://www.e7lal.com/imgs/logo.png">
+@endpush
+
 @section('styles')
 <style>
     .about-section {

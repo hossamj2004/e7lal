@@ -2,6 +2,24 @@
 
 @section('title', 'تواصل معانا - E7lal.com')
 
+@push('meta')
+    <meta name="description" content="تواصل مع فريق E7lal.com للاستفسارات والدعم. نحن هنا لمساعدتك في تبديل سيارتك بكل سهولة. اتصل بنا على 01220437090.">
+    <link rel="canonical" href="https://www.e7lal.com/contact">
+    
+    <meta property="og:title" content="تواصل معانا - E7lal.com">
+    <meta property="og:description" content="تواصل مع فريق E7lal.com للاستفسارات والدعم. نحن هنا لمساعدتك في تبديل سيارتك بكل سهولة.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.e7lal.com/contact">
+    <meta property="og:image" content="https://www.e7lal.com/imgs/logo.png">
+    <meta property="og:locale" content="ar_EG">
+    <meta property="og:site_name" content="E7lal.com">
+    
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="تواصل معانا - E7lal.com">
+    <meta name="twitter:description" content="تواصل مع فريق E7lal.com للاستفسارات والدعم. نحن هنا لمساعدتك في تبديل سيارتك.">
+    <meta name="twitter:image" content="https://www.e7lal.com/imgs/logo.png">
+@endpush
+
 @section('styles')
 <style>
     .contact-section {

@@ -2,6 +2,24 @@
 
 @section('title', 'المدونة - E7lal.com')
 
+@push('meta')
+    <meta name="description" content="اقرأ أحدث المقالات والنصائح حول شراء وبيع السيارات المستعملة في مصر. دليلك الشامل لتبديل السيارات بأفضل الأسعار والعروض في E7lal.com.">
+    <link rel="canonical" href="https://www.e7lal.com/blog">
+    
+    <meta property="og:title" content="المدونة - E7lal.com">
+    <meta property="og:description" content="اقرأ أحدث المقالات والنصائح حول شراء وبيع السيارات المستعملة في مصر. دليلك الشامل لتبديل السيارات بأفضل الأسعار.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.e7lal.com/blog">
+    <meta property="og:image" content="https://www.e7lal.com/imgs/logo.png">
+    <meta property="og:locale" content="ar_EG">
+    <meta property="og:site_name" content="E7lal.com">
+    
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="المدونة - E7lal.com">
+    <meta name="twitter:description" content="اقرأ أحدث المقالات والنصائح حول شراء وبيع السيارات المستعملة في مصر. دليلك الشامل لتبديل السيارات.">
+    <meta name="twitter:image" content="https://www.e7lal.com/imgs/logo.png">
+@endpush
+
 @section('content')
 <section class="page-header">
     <div class="container">

@@ -67,8 +67,20 @@
     <meta property="og:url" content="{{ route('blog.show', $post->slug) }}">
     @if($post->cover_image)
     <meta property="og:image" content="{{ $post->cover_image }}">
+    @else
+    <meta property="og:image" content="https://www.e7lal.com/imgs/logo.png">
     @endif
+    <meta property="og:locale" content="ar_EG">
     <meta property="og:site_name" content="E7lal.com">
+    
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $post->meta_title ?? $post->title }}">
+    <meta name="twitter:description" content="{{ $post->meta_description ?? $post->excerpt }}">
+    @if($post->cover_image)
+    <meta name="twitter:image" content="{{ $post->cover_image }}">
+    @else
+    <meta name="twitter:image" content="https://www.e7lal.com/imgs/logo.png">
+    @endif
     
     <script type="application/ld+json">
         @json($blogPosting)

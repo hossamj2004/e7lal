@@ -66,6 +66,7 @@ class Car extends Model
             'diesel' => 'ديزل',
             'hybrid' => 'هايبرد',
             'electric' => 'كهرباء',
+            'natural gas', 'CNG', 'cng' => 'غاز طبيعي',
             default => $this->fuel_type
         };
     }

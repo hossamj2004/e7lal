@@ -2,6 +2,48 @@
 
 @section('title', $car->full_name . ' - E7lal.com')
 
+@php
+    // Build description with Arabic fuel type
+    $descriptionParts = [
+        $car->full_name . ' - ' . $car->formatted_price . '.',
+        'تفاصيل كاملة عن السيارة: الموديل ' . $car->year
+    ];
+    
+    // Add fuel type only if it's a known value (has Arabic translation)
+    if ($car->fuel_type && in_array($car->fuel_type, ['petrol', 'diesel', 'hybrid', 'electric', 'natural gas', 'CNG', 'cng'])) {
+        $descriptionParts[] = 'نوع الوقود ' . $car->fuel_type_arabic;
+    }
+    
+    $description = implode('، ', $descriptionParts) . '. اطلب تبديل سيارتك الآن في E7lal.com!';
+    $shortDescription = $car->full_name . ' - ' . $car->formatted_price . '. تفاصيل كاملة عن السيارة: الموديل ' . $car->year . '.';
+@endphp
+
+@push('meta')
+    <meta name="description" content="{{ $description }}">
+    <link rel="canonical" href="{{ url()->current() }}">
+    
+    <meta property="og:title" content="{{ $car->full_name }} - E7lal.com">
+    <meta property="og:description" content="{{ $shortDescription }}">
+    <meta property="og:type" content="product">
+    <meta property="og:url" content="{{ url()->current() }}">
+    @if($car->hasImages())
+    <meta property="og:image" content="{{ $car->getFirstImage() }}">
+    @else
+    <meta property="og:image" content="https://www.e7lal.com/imgs/logo.png">
+    @endif
+    <meta property="og:locale" content="ar_EG">
+    <meta property="og:site_name" content="E7lal.com">
+    
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $car->full_name }} - E7lal.com">
+    <meta name="twitter:description" content="{{ $shortDescription }}">
+    @if($car->hasImages())
+    <meta name="twitter:image" content="{{ $car->getFirstImage() }}">
+    @else
+    <meta name="twitter:image" content="https://www.e7lal.com/imgs/logo.png">
+    @endif
+@endpush
+
 @section('content')
 <section class="page-header" style="padding-top: 120px; padding-bottom: 40px;">
     <div class="container">
