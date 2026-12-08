@@ -4,6 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use League\CommonMark\Environment\Environment;
+use League\CommonMark\Extension\Autolink\AutolinkExtension;
+use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
+use League\CommonMark\MarkdownConverter;
 
 class BlogPost extends Model
 {
@@ -68,6 +72,23 @@ class BlogPost extends Model
         return $this->published_at->format('d') . ' ' . 
                $monthsArabic[(int)$this->published_at->format('n')] . ' ' . 
                $this->published_at->format('Y');
+    }
+
+    public function getHtmlBodyAttribute(): string
+    {
+        $config = [
+            'html_input' => 'escape',
+            'allow_unsafe_links' => false,
+            'max_nesting_level' => 10,
+        ];
+
+        $environment = new Environment($config);
+        $environment->addExtension(new CommonMarkCoreExtension());
+        $environment->addExtension(new AutolinkExtension());
+
+        $converter = new MarkdownConverter($environment);
+        
+        return $converter->convert($this->body ?? '')->getContent();
     }
 
     protected static function boot()

@@ -15,6 +15,61 @@
     @endif
     <meta property="og:site_name" content="E7lal.com">
     
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": {{ Js::from($post->title) }},
+        "datePublished": "{{ $post->published_at?->toIso8601String() }}",
+        "dateModified": "{{ $post->updated_at->toIso8601String() }}",
+        "author": {
+            "@type": "Organization",
+            "name": "E7lal.com"
+        },
+        "publisher": {
+            "@type": "Organization",
+            "name": "E7lal.com",
+            "logo": {
+                "@type": "ImageObject",
+                "url": "{{ asset('imgs/logo.png') }}"
+            }
+        },
+        @if($post->cover_image)
+        "image": {{ Js::from($post->cover_image) }},
+        @endif
+        "mainEntityOfPage": {
+            "@type": "WebPage",
+            "@id": "{{ route('blog.show', $post->slug) }}"
+        }
+    }
+    </script>
+
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "الرئيسية",
+                "item": "{{ route('home') }}"
+            },
+            {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "المدونة",
+                "item": "{{ route('blog.index') }}"
+            },
+            {
+                "@type": "ListItem",
+                "position": 3,
+                "name": {{ Js::from($post->title) }},
+                "item": "{{ route('blog.show', $post->slug) }}"
+            }
+        ]
+    }
+    </script>
 @endpush
 
 @section('content')
@@ -50,7 +105,7 @@
                     @endif
 
                     <div class="post-content mb-5" style="line-height: 1.8; font-size: 1.1rem;">
-                        {!! nl2br(e($post->body)) !!}
+                        {!! $post->html_body !!}
                     </div>
 
                     <div class="bg-light p-4 rounded mb-4" style="border-right: 4px solid var(--primary-color);">

@@ -1,0 +1,120 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\BlogPost;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class BlogPostTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_markdown_links_are_rendered_as_clickable_links(): void
+    {
+        $post = BlogPost::create([
+            'title' => 'Test Post',
+            'slug' => 'test-post',
+            'body' => 'Check out [this link](https://example.com) for more info.',
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $response = $this->get(route('blog.show', $post->slug));
+
+        $response->assertStatus(200);
+        $response->assertSee('<a href="https://example.com">this link</a>', false);
+    }
+
+    public function test_bare_urls_are_autolinked(): void
+    {
+        $post = BlogPost::create([
+            'title' => 'Test Post',
+            'slug' => 'test-post-urls',
+            'body' => 'Visit https://www.e7lal.com for more details.',
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $response = $this->get(route('blog.show', $post->slug));
+
+        $response->assertStatus(200);
+        $response->assertSee('<a href="https://www.e7lal.com">https://www.e7lal.com</a>', false);
+    }
+
+    public function test_plain_text_with_paragraphs_is_preserved(): void
+    {
+        $post = BlogPost::create([
+            'title' => 'Plain Text Post',
+            'slug' => 'plain-text',
+            'body' => "First paragraph.\n\nSecond paragraph.",
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $htmlBody = $post->html_body;
+
+        $this->assertStringContainsString('<p>First paragraph.</p>', $htmlBody);
+        $this->assertStringContainsString('<p>Second paragraph.</p>', $htmlBody);
+    }
+
+    public function test_html_input_is_escaped(): void
+    {
+        $post = BlogPost::create([
+            'title' => 'HTML Test',
+            'slug' => 'html-test',
+            'body' => '<script>alert("xss")</script>',
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $htmlBody = $post->html_body;
+
+        $this->assertStringNotContainsString('<script>', $htmlBody);
+        $this->assertStringContainsString('&lt;script&gt;', $htmlBody);
+    }
+
+    public function test_blog_posting_structured_data_is_present(): void
+    {
+        $post = BlogPost::create([
+            'title' => 'Structured Data Test',
+            'slug' => 'structured-data-test',
+            'body' => 'Test content',
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $response = $this->get(route('blog.show', $post->slug));
+
+        $response->assertStatus(200);
+        $response->assertSee('"@type": "BlogPosting"', false);
+        $response->assertSee('"headline":', false);
+        $response->assertSee('"datePublished":', false);
+        $response->assertSee('"dateModified":', false);
+        $response->assertSee('"author":', false);
+        $response->assertSee('"publisher":', false);
+        $response->assertSee('"mainEntityOfPage":', false);
+    }
+
+    public function test_breadcrumb_structured_data_is_present(): void
+    {
+        $post = BlogPost::create([
+            'title' => 'Breadcrumb Test',
+            'slug' => 'breadcrumb-test',
+            'body' => 'Test content',
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $response = $this->get(route('blog.show', $post->slug));
+
+        $response->assertStatus(200);
+        $response->assertSee('"@type": "BreadcrumbList"', false);
+        $response->assertSee('"itemListElement":', false);
+        $response->assertSee('"position": 1', false);
+        $response->assertSee('"position": 2', false);
+        $response->assertSee('"position": 3', false);
+        $response->assertSee('الرئيسية', false);
+        $response->assertSee('المدونة', false);
+    }
+}
