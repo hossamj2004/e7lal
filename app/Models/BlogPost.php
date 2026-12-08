@@ -80,10 +80,8 @@ class BlogPost extends Model
             'html_input' => 'escape',
             'allow_unsafe_links' => false,
             'max_nesting_level' => 10,
-            'commonmark' => [
-                'renderer' => [
-                    'soft_break' => "<br />\n",
-                ],
+            'renderer' => [
+                'soft_break' => "<br />\n",
             ],
         ];
 
