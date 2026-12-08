@@ -58,6 +58,26 @@ class BlogPostTest extends TestCase
         $this->assertStringContainsString('<p>Second paragraph.</p>', $htmlBody);
     }
 
+    public function test_single_newlines_become_line_breaks(): void
+    {
+        $post = BlogPost::create([
+            'title' => 'Single Newline Test',
+            'slug' => 'single-newline',
+            'body' => "Line 1\nLine 2\nLine 3",
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $htmlBody = $post->html_body;
+
+        // Single newlines should produce <br /> tags
+        $this->assertStringContainsString('Line 1<br />', $htmlBody);
+        $this->assertStringContainsString('Line 2<br />', $htmlBody);
+        
+        // Lines should not collapse together
+        $this->assertStringNotContainsString('Line 1 Line 2', $htmlBody);
+    }
+
     public function test_html_input_is_escaped(): void
     {
         $post = BlogPost::create([
@@ -148,5 +168,30 @@ class BlogPostTest extends TestCase
         
         // Verify cover image is in BlogPosting JSON-LD
         $this->assertStringContainsString('"image":"https://example.com/image.jpg"', $html);
+    }
+
+    public function test_single_newlines_render_as_line_breaks(): void
+    {
+        $post = BlogPost::create([
+            'title' => 'Line Break Test',
+            'slug' => 'line-break-test',
+            'body' => "مثال من عندنا:\n• السطر الأول\n• السطر الثاني\n• السطر الثالث",
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $response = $this->get(route('blog.show', $post->slug));
+
+        $response->assertStatus(200);
+        
+        $html = $response->getContent();
+        
+        // Verify single newlines become <br /> tags
+        $this->assertStringContainsString('مثال من عندنا:<br />', $html);
+        $this->assertStringContainsString('• السطر الأول<br />', $html);
+        $this->assertStringContainsString('• السطر الثاني<br />', $html);
+        
+        // The lines should not run together without breaks
+        $this->assertStringNotContainsString('مثال من عندنا: • السطر', $html);
     }
 }
