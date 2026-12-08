@@ -2,6 +2,61 @@
 
 @section('title', $post->meta_title ?? $post->title)
 
+@php
+    $blogPosting = [
+        '@context' => 'https://schema.org',
+        '@type' => 'BlogPosting',
+        'headline' => $post->title,
+        'datePublished' => $post->published_at?->toIso8601String(),
+        'dateModified' => $post->updated_at->toIso8601String(),
+        'author' => [
+            '@type' => 'Organization',
+            'name' => 'E7lal.com'
+        ],
+        'publisher' => [
+            '@type' => 'Organization',
+            'name' => 'E7lal.com',
+            'logo' => [
+                '@type' => 'ImageObject',
+                'url' => asset('imgs/logo.png')
+            ]
+        ],
+        'mainEntityOfPage' => [
+            '@type' => 'WebPage',
+            '@id' => route('blog.show', $post->slug)
+        ]
+    ];
+    
+    if ($post->cover_image) {
+        $blogPosting['image'] = $post->cover_image;
+    }
+    
+    $breadcrumbList = [
+        '@context' => 'https://schema.org',
+        '@type' => 'BreadcrumbList',
+        'itemListElement' => [
+            [
+                '@type' => 'ListItem',
+                'position' => 1,
+                'name' => 'الرئيسية',
+                'item' => route('home')
+            ],
+            [
+                '@type' => 'ListItem',
+                'position' => 2,
+                'name' => 'المدونة',
+                'item' => route('blog.index')
+            ],
+            [
+                '@type' => 'ListItem',
+                'position' => 3,
+                'name' => $post->title,
+                'item' => route('blog.show', $post->slug)
+            ]
+        ]
+    ];
+@endphp
+
 @push('meta')
     <meta name="description" content="{{ $post->meta_description ?? $post->excerpt }}">
     <link rel="canonical" href="{{ route('blog.show', $post->slug) }}">
@@ -16,59 +71,11 @@
     <meta property="og:site_name" content="E7lal.com">
     
     <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "BlogPosting",
-        "headline": {{ Js::from($post->title) }},
-        "datePublished": "{{ $post->published_at?->toIso8601String() }}",
-        "dateModified": "{{ $post->updated_at->toIso8601String() }}",
-        "author": {
-            "@type": "Organization",
-            "name": "E7lal.com"
-        },
-        "publisher": {
-            "@type": "Organization",
-            "name": "E7lal.com",
-            "logo": {
-                "@type": "ImageObject",
-                "url": "{{ asset('imgs/logo.png') }}"
-            }
-        },
-        @if($post->cover_image)
-        "image": {{ Js::from($post->cover_image) }},
-        @endif
-        "mainEntityOfPage": {
-            "@type": "WebPage",
-            "@id": "{{ route('blog.show', $post->slug) }}"
-        }
-    }
+        @json($blogPosting)
     </script>
 
     <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-            {
-                "@type": "ListItem",
-                "position": 1,
-                "name": "الرئيسية",
-                "item": "{{ route('home') }}"
-            },
-            {
-                "@type": "ListItem",
-                "position": 2,
-                "name": "المدونة",
-                "item": "{{ route('blog.index') }}"
-            },
-            {
-                "@type": "ListItem",
-                "position": 3,
-                "name": {{ Js::from($post->title) }},
-                "item": "{{ route('blog.show', $post->slug) }}"
-            }
-        ]
-    }
+        @json($breadcrumbList)
     </script>
 @endpush
 
