@@ -139,7 +139,7 @@ class SeoMetaTagsTest extends TestCase
             'model' => 'كورولا',
             'year' => 2020,
             'price' => 350000,
-            'fuel_type' => 'بنزين',
+            'fuel_type' => 'petrol',
             'status' => 'available',
         ]);
 
@@ -154,6 +154,10 @@ class SeoMetaTagsTest extends TestCase
         $descriptionCount = substr_count($html, 'name="description"');
         $this->assertEquals(1, $descriptionCount, 'Should have exactly one meta description tag');
 
+        // Fuel type should be in Arabic, not English
+        $this->assertStringContainsString('بنزين', $html, 'Fuel type should be in Arabic (بنزين)');
+        $this->assertStringNotContainsString('petrol', $html, 'Fuel type should not appear as raw English value');
+
         // Canonical URL
         $this->assertStringContainsString('rel="canonical"', $html);
         $canonicalCount = substr_count($html, 'rel="canonical"');
@@ -164,6 +168,48 @@ class SeoMetaTagsTest extends TestCase
         $this->assertStringContainsString('property="og:type" content="product"', $html);
         $ogTitleCount = substr_count($html, 'property="og:title"');
         $this->assertEquals(1, $ogTitleCount, 'Should have exactly one og:title tag');
+    }
+
+    public function test_car_with_diesel_shows_arabic_fuel_type(): void
+    {
+        $car = Car::create([
+            'brand' => 'مرسيدس',
+            'model' => 'C-Class',
+            'year' => 2019,
+            'price' => 500000,
+            'fuel_type' => 'diesel',
+            'status' => 'available',
+        ]);
+
+        $response = $this->get(route('cars.show', $car));
+        $html = $response->getContent();
+
+        // Should show Arabic diesel, not English
+        $this->assertStringContainsString('ديزل', $html, 'Diesel should appear in Arabic');
+        $this->assertStringNotContainsString('diesel', $html, 'Should not show raw English diesel value');
+    }
+
+    public function test_car_with_unknown_fuel_type_omits_fuel_from_description(): void
+    {
+        $car = Car::create([
+            'brand' => 'هيونداي',
+            'model' => 'Elantra',
+            'year' => 2021,
+            'price' => 400000,
+            'fuel_type' => 'unknown_fuel',
+            'status' => 'available',
+        ]);
+
+        $response = $this->get(route('cars.show', $car));
+        $html = $response->getContent();
+
+        // Should not contain "نوع الوقود" in meta description when fuel type is unknown
+        // Extract meta description
+        preg_match('/<meta name="description" content="([^"]*)"/', $html, $matches);
+        $description = $matches[1] ?? '';
+
+        $this->assertStringNotContainsString('نوع الوقود unknown_fuel', $description, 'Should not show raw unknown fuel type');
+        $this->assertStringNotContainsString('unknown_fuel', $description, 'Should not contain unknown fuel value in description');
     }
 
     public function test_blog_post_has_complete_seo_tags(): void
