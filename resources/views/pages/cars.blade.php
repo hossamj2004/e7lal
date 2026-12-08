@@ -2,6 +2,24 @@
 
 @section('title', 'السيارات المتاحة - E7lal.com')
 
+@push('meta')
+    <meta name="description" content="تصفح مجموعة واسعة من السيارات المستعملة المتاحة للتبديل في E7lal.com. سيارات مفحوصة بأسعار تنافسية وشفافة في مصر. ابحث عن السيارة المناسبة لك الآن!">
+    <link rel="canonical" href="https://www.e7lal.com/cars">
+    
+    <meta property="og:title" content="السيارات المتاحة - E7lal.com">
+    <meta property="og:description" content="تصفح مجموعة واسعة من السيارات المستعملة المتاحة للتبديل في E7lal.com. سيارات مفحوصة بأسعار تنافسية وشفافة في مصر.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.e7lal.com/cars">
+    <meta property="og:image" content="https://www.e7lal.com/imgs/logo.png">
+    <meta property="og:locale" content="ar_EG">
+    <meta property="og:site_name" content="E7lal.com">
+    
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="السيارات المتاحة - E7lal.com">
+    <meta name="twitter:description" content="تصفح مجموعة واسعة من السيارات المستعملة المتاحة للتبديل في E7lal.com. سيارات مفحوصة بأسعار تنافسية.">
+    <meta name="twitter:image" content="https://www.e7lal.com/imgs/logo.png">
+@endpush
+
 @push('styles')
 <style>
     /* Car card hover effects */

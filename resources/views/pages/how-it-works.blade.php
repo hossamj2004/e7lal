@@ -2,6 +2,24 @@
 
 @section('title', 'إزاي بتشتغل؟ - E7lal.com')
 
+@push('meta')
+    <meta name="description" content="اعرف كيف يعمل نظام تبديل السيارات في E7lal.com! خطوات بسيطة وسهلة لتبديل سيارتك القديمة بأحدث موديل. ابدأ رحلتك معنا الآن!">
+    <link rel="canonical" href="https://www.e7lal.com/how-it-works">
+    
+    <meta property="og:title" content="إزاي بتشتغل؟ - E7lal.com">
+    <meta property="og:description" content="اعرف كيف يعمل نظام تبديل السيارات في E7lal.com! خطوات بسيطة وسهلة لتبديل سيارتك القديمة بأحدث موديل.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.e7lal.com/how-it-works">
+    <meta property="og:image" content="https://www.e7lal.com/imgs/logo.png">
+    <meta property="og:locale" content="ar_EG">
+    <meta property="og:site_name" content="E7lal.com">
+    
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="إزاي بتشتغل؟ - E7lal.com">
+    <meta name="twitter:description" content="اعرف كيف يعمل نظام تبديل السيارات في E7lal.com! خطوات بسيطة وسهلة.">
+    <meta name="twitter:image" content="https://www.e7lal.com/imgs/logo.png">
+@endpush
+
 @section('styles')
 <style>
     .process-section {
