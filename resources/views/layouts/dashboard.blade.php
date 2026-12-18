@@ -156,6 +156,9 @@
                 <li><a href="{{ route('admin.cars.index') }}" class="{{ request()->routeIs('admin.cars.*') ? 'active' : '' }}">
                     <i class="bi bi-car-front"></i> السيارات المتاحة
                 </a></li>
+                <li><a href="{{ route('admin.inspections.index') }}" class="{{ request()->routeIs('admin.inspections.*') ? 'active' : '' }}">
+                    <i class="bi bi-clipboard2-check"></i> كشف السيارات
+                </a></li>
                 <li><a href="{{ route('admin.user-cars.pending') }}" class="{{ request()->routeIs('admin.user-cars.pending') ? 'active' : '' }}">
                     <i class="bi bi-clock-history"></i> سيارات تحتاج تسعير
                 </a></li>
