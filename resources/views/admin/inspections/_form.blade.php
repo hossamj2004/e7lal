@@ -40,22 +40,28 @@
 
     {{-- الخوارج --}}
     <div class="inspection-section mb-4" data-section="exterior">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="section-toolbar">
             <h6 class="fw-bold mb-0 text-primary">أ) الخوارج</h6>
-            <div class="bulk-select btn-group flex-wrap" role="group" aria-label="تحديد سريع للخوارج">
+            <div class="bulk-select" role="group" aria-label="تحديد سريع للخوارج">
                 <button type="button" class="btn btn-sm btn-outline-success bulk-btn" data-value="factory">فابريكا بالكامل من برا</button>
                 <button type="button" class="btn btn-sm btn-outline-warning bulk-btn" data-value="spray_no_filler">راشة برا بدون معجون</button>
                 <button type="button" class="btn btn-sm btn-outline-danger bulk-btn" data-value="spray_with_filler">راشة برا بمعجون</button>
             </div>
         </div>
 
-        <div class="table-responsive">
-            <table class="table table-bordered align-middle inspection-table mb-0">
+        <div class="paint-table-wrap">
+            <table class="table table-bordered align-middle inspection-table">
+                <colgroup>
+                    <col class="part-col">
+                    <col class="paint-col">
+                    <col class="paint-col">
+                    <col class="paint-col">
+                </colgroup>
                 <thead class="table-light">
                     <tr>
-                        <th style="min-width: 140px;">الجزء</th>
+                        <th>الجزء</th>
                         @foreach(CarInspection::PAINT_OPTIONS as $value => $label)
-                            <th class="text-center" style="min-width: 110px;">{{ $label }}</th>
+                            <th class="paint-col">{{ $label }}</th>
                         @endforeach
                     </tr>
                 </thead>
@@ -63,16 +69,18 @@
                     @foreach(CarInspection::EXTERIOR_PARTS as $key => $label)
                         @php $selected = $bodyPaint[$key] ?? ''; @endphp
                         <tr>
-                            <td class="fw-semibold">{{ $label }}</td>
+                            <td>{{ $label }}</td>
                             @foreach(CarInspection::PAINT_OPTIONS as $value => $optionLabel)
-                                <td class="text-center">
-                                    <input class="form-check-input paint-radio" type="radio"
-                                           name="body_paint[{{ $key }}]"
-                                           id="paint_{{ $key }}_{{ $value }}"
-                                           value="{{ $value }}"
-                                           {{ $selected === $value ? 'checked' : '' }}
-                                           required>
-                                    <label class="visually-hidden" for="paint_{{ $key }}_{{ $value }}">{{ $optionLabel }}</label>
+                                <td class="paint-col">
+                                    <label class="paint-option-label" for="paint_{{ $key }}_{{ $value }}">
+                                        <input class="form-check-input paint-radio" type="radio"
+                                               name="body_paint[{{ $key }}]"
+                                               id="paint_{{ $key }}_{{ $value }}"
+                                               value="{{ $value }}"
+                                               {{ $selected === $value ? 'checked' : '' }}
+                                               required>
+                                        <span class="visually-hidden">{{ $optionLabel }}</span>
+                                    </label>
                                 </td>
                             @endforeach
                         </tr>
@@ -84,22 +92,28 @@
 
     {{-- الدواخل والقوايم --}}
     <div class="inspection-section" data-section="interior">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="section-toolbar">
             <h6 class="fw-bold mb-0 text-primary">ب) الدواخل والقوايم</h6>
-            <div class="bulk-select btn-group flex-wrap" role="group" aria-label="تحديد سريع للدواخل">
+            <div class="bulk-select" role="group" aria-label="تحديد سريع للدواخل">
                 <button type="button" class="btn btn-sm btn-outline-success bulk-btn" data-value="factory">فابريكا بالكامل من جوا</button>
                 <button type="button" class="btn btn-sm btn-outline-warning bulk-btn" data-value="spray_no_filler">راشة جوا بدون معجون</button>
                 <button type="button" class="btn btn-sm btn-outline-danger bulk-btn" data-value="spray_with_filler">راشة جوا بمعجون</button>
             </div>
         </div>
 
-        <div class="table-responsive">
-            <table class="table table-bordered align-middle inspection-table mb-0">
+        <div class="paint-table-wrap">
+            <table class="table table-bordered align-middle inspection-table">
+                <colgroup>
+                    <col class="part-col">
+                    <col class="paint-col">
+                    <col class="paint-col">
+                    <col class="paint-col">
+                </colgroup>
                 <thead class="table-light">
                     <tr>
-                        <th style="min-width: 140px;">الجزء</th>
+                        <th>الجزء</th>
                         @foreach(CarInspection::PAINT_OPTIONS as $value => $label)
-                            <th class="text-center" style="min-width: 110px;">{{ $label }}</th>
+                            <th class="paint-col">{{ $label }}</th>
                         @endforeach
                     </tr>
                 </thead>
@@ -107,16 +121,18 @@
                     @foreach(CarInspection::INTERIOR_PARTS as $key => $label)
                         @php $selected = $bodyPaint[$key] ?? ''; @endphp
                         <tr>
-                            <td class="fw-semibold">{{ $label }}</td>
+                            <td>{{ $label }}</td>
                             @foreach(CarInspection::PAINT_OPTIONS as $value => $optionLabel)
-                                <td class="text-center">
-                                    <input class="form-check-input paint-radio" type="radio"
-                                           name="body_paint[{{ $key }}]"
-                                           id="paint_{{ $key }}_{{ $value }}"
-                                           value="{{ $value }}"
-                                           {{ $selected === $value ? 'checked' : '' }}
-                                           required>
-                                    <label class="visually-hidden" for="paint_{{ $key }}_{{ $value }}">{{ $optionLabel }}</label>
+                                <td class="paint-col">
+                                    <label class="paint-option-label" for="paint_{{ $key }}_{{ $value }}">
+                                        <input class="form-check-input paint-radio" type="radio"
+                                               name="body_paint[{{ $key }}]"
+                                               id="paint_{{ $key }}_{{ $value }}"
+                                               value="{{ $value }}"
+                                               {{ $selected === $value ? 'checked' : '' }}
+                                               required>
+                                        <span class="visually-hidden">{{ $optionLabel }}</span>
+                                    </label>
                                 </td>
                             @endforeach
                         </tr>

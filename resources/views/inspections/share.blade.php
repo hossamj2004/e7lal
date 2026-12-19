@@ -7,35 +7,57 @@
 @endpush
 
 @section('styles')
+@include('admin.inspections._styles')
 <style>
+    html, body { max-width: 100%; overflow-x: hidden; }
     .share-page {
-        padding: 40px 0 60px;
+        padding: 24px 0 48px;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+    .share-shell {
+        width: 100%;
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 0 12px;
     }
     .share-card {
         background: #fff;
         border-radius: 16px;
-        padding: 28px;
+        padding: 22px;
         box-shadow: 0 8px 30px rgba(11, 36, 71, 0.08);
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
     }
     .share-actions .btn {
         border-radius: 10px;
         font-weight: 600;
+        max-width: 100%;
     }
     .brand-strip {
         background: linear-gradient(135deg, var(--dark-color), var(--primary-color));
         color: #fff;
         border-radius: 16px;
-        padding: 20px 24px;
+        padding: 18px 20px;
         margin-bottom: 20px;
+        width: 100%;
+        max-width: 100%;
+    }
+    @media (max-width: 576px) {
+        .share-card { padding: 14px; }
+        .brand-strip { padding: 14px; }
+        .brand-strip .fs-5 { font-size: 1.05rem !important; }
     }
 </style>
 @endsection
 
 @section('content')
 <div class="share-page">
-    <div class="container" style="max-width: 860px;">
+    <div class="share-shell">
         <div class="brand-strip d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <div>
+            <div class="min-w-0">
                 <div class="fw-bold fs-5 mb-1">تقرير كشف عربية — E7lal.com</div>
                 <div class="opacity-75 small">تقرير جاهز للمشاركة (بدون بيانات التواصل الخاصة)</div>
             </div>

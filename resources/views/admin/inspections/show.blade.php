@@ -3,6 +3,10 @@
 @section('title', 'عرض كشف عربية - E7lal.com')
 @section('page-title', 'تفاصيل كشف العربية')
 
+@section('styles')
+@include('admin.inspections._styles')
+@endsection
+
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div class="d-flex flex-wrap gap-2">
@@ -15,7 +19,7 @@
 
 <div class="table-card mb-4">
     <h5 class="fw-bold mb-3"><i class="bi bi-share me-2"></i>مشاركة التقرير</h5>
-    <div class="input-group mb-3" dir="ltr">
+    <div class="input-group share-url-group mb-3" dir="ltr">
         <input type="text" class="form-control" id="share-url" value="{{ $inspection->share_url }}" readonly>
         <button type="button" class="btn btn-outline-primary" id="copy-share-url">
             <i class="bi bi-clipboard me-1"></i>نسخ الرابط

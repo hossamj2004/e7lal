@@ -19,13 +19,23 @@
             --light-bg: #f3f6f8;
         }
 
+        *, *::before, *::after { box-sizing: border-box; }
         * { font-family: 'Cairo', sans-serif; }
+
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
 
         body {
             background:
                 radial-gradient(circle at top left, rgba(87, 197, 182, 0.18), transparent 40%),
                 linear-gradient(180deg, #eef4f7 0%, var(--light-bg) 40%, #f8fafb 100%);
             min-height: 100vh;
+        }
+
+        img, svg, video, canvas, table {
+            max-width: 100%;
         }
 
         .inspection-topbar {
@@ -78,9 +88,15 @@
         }
 
         .page-shell {
+            width: 100%;
             max-width: 960px;
             margin: 0 auto;
             padding: 24px 16px 48px;
+        }
+
+        .inspection-topbar > .page-shell {
+            padding-top: 0;
+            padding-bottom: 0;
         }
 
         .page-heading {
@@ -99,6 +115,9 @@
             border-radius: 16px;
             padding: 22px;
             box-shadow: 0 8px 28px rgba(11, 36, 71, 0.06);
+            width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
         }
 
         .btn-primary-custom {
@@ -117,15 +136,19 @@
 
         @media (max-width: 576px) {
             .page-shell { padding: 16px 12px 36px; }
-            .table-card { padding: 16px; border-radius: 14px; }
-            .page-heading h1 { font-size: 1.3rem; }
+            .inspection-topbar > .page-shell { padding-top: 0; padding-bottom: 0; }
+            .table-card { padding: 14px; border-radius: 14px; }
+            .page-heading h1 { font-size: 1.25rem; }
+            .inspection-brand span { font-size: 1rem; }
+            .inspection-nav { width: 100%; }
+            .inspection-nav .nav-pill { font-size: 0.85rem; padding: 7px 12px; }
         }
     </style>
     @yield('styles')
 </head>
 <body>
     <header class="inspection-topbar">
-        <div class="container page-shell py-0" style="padding-top:0;padding-bottom:0;">
+        <div class="page-shell">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
                 <a href="{{ route('inspections.index') }}" class="inspection-brand">
                     <img src="/imgs/logo.png" alt="E7lal.com">
