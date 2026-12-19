@@ -43,8 +43,7 @@
                         <td>@include('admin.inspections._part_label', ['key' => $key, 'label' => $label])</td>
                         <td>
                             @php $paint = $inspection->paintValue($key); @endphp
-                            <span class="badge rounded-pill text-wrap
-                                {{ $paint === 'factory' ? 'text-bg-success' : ($paint === 'spray_no_filler' ? 'text-bg-warning' : 'text-bg-danger') }}">
+                            <span class="badge rounded-pill text-wrap {{ CarInspection::paintBadgeClass($paint) }}">
                                 {{ $inspection->paintLabel($key) }}
                             </span>
                         </td>
@@ -73,8 +72,7 @@
                         <td>@include('admin.inspections._part_label', ['key' => $key, 'label' => $label])</td>
                         <td>
                             @php $paint = $inspection->paintValue($key); @endphp
-                            <span class="badge rounded-pill text-wrap
-                                {{ $paint === 'factory' ? 'text-bg-success' : ($paint === 'spray_no_filler' ? 'text-bg-warning' : 'text-bg-danger') }}">
+                            <span class="badge rounded-pill text-wrap {{ CarInspection::paintBadgeClass($paint) }}">
                                 {{ $inspection->paintLabel($key) }}
                             </span>
                         </td>

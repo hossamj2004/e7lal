@@ -1,0 +1,147 @@
+{
+ "hood": {
+  "label": "الكبوت",
+  "view": "top",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/hood.webp"
+ },
+ "roof": {
+  "label": "السقف",
+  "view": "top",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/roof.webp"
+ },
+ "trunk": {
+  "label": "الشنطة",
+  "view": "top",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/trunk.webp"
+ },
+ "front_fender_right": {
+  "label": "رفرف أمامي يمين",
+  "view": "top",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/front_fender_right.webp"
+ },
+ "front_fender_left": {
+  "label": "رفرف أمامي شمال",
+  "view": "top",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/front_fender_left.webp"
+ },
+ "front_door_right": {
+  "label": "باب أمامي يمين",
+  "view": "top",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/front_door_right.webp"
+ },
+ "front_door_left": {
+  "label": "باب أمامي شمال",
+  "view": "top",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/front_door_left.webp"
+ },
+ "rear_door_right": {
+  "label": "باب خلفي يمين",
+  "view": "top",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/rear_door_right.webp"
+ },
+ "rear_door_left": {
+  "label": "باب خلفي شمال",
+  "view": "top",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/rear_door_left.webp"
+ },
+ "rear_fender_right": {
+  "label": "رفرف خلفي يمين",
+  "view": "top",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/rear_fender_right.webp"
+ },
+ "rear_fender_left": {
+  "label": "رفرف خلفي شمال",
+  "view": "top",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/rear_fender_left.webp"
+ },
+ "front_bumper": {
+  "label": "إكصدام أمامي",
+  "view": "top",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/front_bumper.webp"
+ },
+ "rear_bumper": {
+  "label": "إكصدام خلفي",
+  "view": "top",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/rear_bumper.webp"
+ },
+ "front_pillar_right": {
+  "label": "قايم أمامي يمين",
+  "view": "side",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/front_pillar_right.webp"
+ },
+ "front_pillar_left": {
+  "label": "قايم أمامي شمال",
+  "view": "side",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/front_pillar_left.webp"
+ },
+ "middle_pillar_right": {
+  "label": "قايم وسطي يمين",
+  "view": "side",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/middle_pillar_right.webp"
+ },
+ "middle_pillar_left": {
+  "label": "قايم وسطي شمال",
+  "view": "side",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/middle_pillar_left.webp"
+ },
+ "rear_pillar_right": {
+  "label": "قايم خلفي يمين",
+  "view": "side",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/rear_pillar_right.webp"
+ },
+ "rear_pillar_left": {
+  "label": "قايم خلفي شمال",
+  "view": "side",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/rear_pillar_left.webp"
+ },
+ "apron_right": {
+  "label": "كرتيرة يمين",
+  "view": "engine",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/apron_right.webp"
+ },
+ "apron_left": {
+  "label": "كرتيرة شمال",
+  "view": "engine",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/apron_left.webp"
+ },
+ "chassis_rail_right": {
+  "label": "شاسيه يمين",
+  "view": "engine",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/chassis_rail_right.webp"
+ },
+ "chassis_rail_left": {
+  "label": "شاسيه شمال",
+  "view": "engine",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/chassis_rail_left.webp"
+ },
+ "radiator_support": {
+  "label": "ستارة الحوض",
+  "view": "engine",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/radiator_support.webp"
+ },
+ "trunk_curtain": {
+  "label": "ستارة الشنطة",
+  "view": "trunk",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/trunk_curtain.webp"
+ },
+ "trunk_well": {
+  "label": "حلة / حوض الشنطة",
+  "view": "trunk",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/trunk_well.webp"
+ },
+ "trunk_inner_rest": {
+  "label": "باقي الشنطة من الداخل",
+  "view": "trunk",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/trunk_inner_rest.webp"
+ },
+ "sill_right": {
+  "label": "عتب يمين",
+  "view": "side",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/sill_right.webp"
+ },
+ "sill_left": {
+  "label": "عتب شمال",
+  "view": "side",
+  "file": "/workspace/e7lal-inspection-diagrams/parts/sill_left.webp"
+ }
+}

@@ -51,10 +51,17 @@ class CarInspectionSavingService extends BaseSavingService
             throw new \Exception('رقم التليفون مطلوب');
         }
 
-        $paintValues = array_keys(CarInspection::PAINT_OPTIONS);
-        foreach (array_keys(CarInspection::allBodyParts()) as $part) {
-            if (!in_array($params['body_paint'][$part] ?? null, $paintValues, true)) {
-                throw new \Exception('اختار حالة الدهان لكل جزء');
+        $exteriorValues = array_keys(CarInspection::EXTERIOR_PAINT_OPTIONS);
+        foreach (array_keys(CarInspection::EXTERIOR_PARTS) as $part) {
+            if (!in_array($params['body_paint'][$part] ?? null, $exteriorValues, true)) {
+                throw new \Exception('اختار حالة الدهان لكل جزء من الخوارج');
+            }
+        }
+
+        $interiorValues = array_keys(CarInspection::INTERIOR_PAINT_OPTIONS);
+        foreach (array_keys(CarInspection::INTERIOR_PARTS) as $part) {
+            if (!in_array($params['body_paint'][$part] ?? null, $interiorValues, true)) {
+                throw new \Exception('اختار حالة الدهان لكل جزء من الدواخل');
             }
         }
 

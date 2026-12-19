@@ -28,8 +28,25 @@ class CarInspection extends Model
         ];
     }
 
+    /** All known paint values (for labels / reports). */
     public const PAINT_OPTIONS = [
         'factory' => 'فابريكا',
+        'cold_repair' => 'رد على البارد',
+        'spray_no_filler' => 'راشش بدون معجون',
+        'spray_with_filler' => 'راشش بمعجون',
+    ];
+
+    /** الخوارج — 3 options only (no cold_repair). */
+    public const EXTERIOR_PAINT_OPTIONS = [
+        'factory' => 'فابريكا',
+        'spray_no_filler' => 'راشش بدون معجون',
+        'spray_with_filler' => 'راشش بمعجون',
+    ];
+
+    /** الدواخل والقوايم — includes رد على البارد. */
+    public const INTERIOR_PAINT_OPTIONS = [
+        'factory' => 'فابريكا',
+        'cold_repair' => 'رد على البارد',
         'spray_no_filler' => 'راشش بدون معجون',
         'spray_with_filler' => 'راشش بمعجون',
     ];
@@ -57,13 +74,11 @@ class CarInspection extends Model
         'middle_pillar_left' => 'قايم وسطي شمال',
         'rear_pillar_right' => 'قايم خلفي يمين',
         'rear_pillar_left' => 'قايم خلفي شمال',
-        // Engine bay (was: engine_bay / حوض الموتور)
         'apron_right' => 'كرتيرة يمين',
         'apron_left' => 'كرتيرة شمال',
         'chassis_rail_right' => 'شاسيه يمين',
         'chassis_rail_left' => 'شاسيه شمال',
         'radiator_support' => 'ستارة الحوض',
-        // Inner trunk (was: trunk_bay / حوض الشنطة)
         'trunk_curtain' => 'ستارة الشنطة',
         'trunk_well' => 'حلة / حوض الشنطة',
         'trunk_inner_rest' => 'باقي الشنطة من الداخل',
@@ -127,6 +142,15 @@ class CarInspection extends Model
         return array_merge(self::EXTERIOR_PARTS, self::INTERIOR_PARTS);
     }
 
+    public static function paintOptionsFor(string $partKey): array
+    {
+        if (array_key_exists($partKey, self::EXTERIOR_PARTS)) {
+            return self::EXTERIOR_PAINT_OPTIONS;
+        }
+
+        return self::INTERIOR_PAINT_OPTIONS;
+    }
+
     public static function paintValueFrom(array $bodyPaint, string $partKey): ?string
     {
         if (array_key_exists($partKey, $bodyPaint) && $bodyPaint[$partKey] !== null && $bodyPaint[$partKey] !== '') {
@@ -153,6 +177,17 @@ class CarInspection extends Model
         return self::PAINT_OPTIONS[$value] ?? '—';
     }
 
+    public static function paintBadgeClass(?string $value): string
+    {
+        return match ($value) {
+            'factory' => 'text-bg-success',
+            'cold_repair' => 'text-bg-info',
+            'spray_no_filler' => 'text-bg-warning',
+            'spray_with_filler' => 'text-bg-danger',
+            default => 'text-bg-secondary',
+        };
+    }
+
     public function mechanicalStatusLabel(string $itemKey): string
     {
         $status = $this->mechanical[$itemKey]['status'] ?? null;
@@ -167,25 +202,8 @@ class CarInspection extends Model
         return $note !== null && $note !== '' ? $note : null;
     }
 
-    /**
-     * Which SVG template to use for a part diagram.
-     */
-    public static function diagramTemplate(string $partKey): string
+    public static function partImageUrl(string $partKey): string
     {
-        if (array_key_exists($partKey, self::EXTERIOR_PARTS)) {
-            return 'exterior';
-        }
-
-        if (in_array($partKey, [
-            'apron_right', 'apron_left', 'chassis_rail_right', 'chassis_rail_left', 'radiator_support',
-        ], true)) {
-            return 'engine_bay';
-        }
-
-        if (in_array($partKey, ['trunk_curtain', 'trunk_well', 'trunk_inner_rest'], true)) {
-            return 'trunk';
-        }
-
-        return 'pillars';
+        return asset('imgs/inspections/' . $partKey . '.webp');
     }
 }
