@@ -40,9 +40,9 @@
             <tbody>
                 @foreach(CarInspection::EXTERIOR_PARTS as $key => $label)
                     <tr>
-                        <td>{{ $label }}</td>
+                        <td>@include('admin.inspections._part_label', ['key' => $key, 'label' => $label])</td>
                         <td>
-                            @php $paint = $inspection->body_paint[$key] ?? null; @endphp
+                            @php $paint = $inspection->paintValue($key); @endphp
                             <span class="badge rounded-pill text-wrap
                                 {{ $paint === 'factory' ? 'text-bg-success' : ($paint === 'spray_no_filler' ? 'text-bg-warning' : 'text-bg-danger') }}">
                                 {{ $inspection->paintLabel($key) }}
@@ -70,9 +70,9 @@
             <tbody>
                 @foreach(CarInspection::INTERIOR_PARTS as $key => $label)
                     <tr>
-                        <td>{{ $label }}</td>
+                        <td>@include('admin.inspections._part_label', ['key' => $key, 'label' => $label])</td>
                         <td>
-                            @php $paint = $inspection->body_paint[$key] ?? null; @endphp
+                            @php $paint = $inspection->paintValue($key); @endphp
                             <span class="badge rounded-pill text-wrap
                                 {{ $paint === 'factory' ? 'text-bg-success' : ($paint === 'spray_no_filler' ? 'text-bg-warning' : 'text-bg-danger') }}">
                                 {{ $inspection->paintLabel($key) }}

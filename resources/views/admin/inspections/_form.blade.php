@@ -67,9 +67,9 @@
                 </thead>
                 <tbody>
                     @foreach(CarInspection::EXTERIOR_PARTS as $key => $label)
-                        @php $selected = $bodyPaint[$key] ?? ''; @endphp
+                        @php $selected = CarInspection::paintValueFrom($bodyPaint, $key) ?? ''; @endphp
                         <tr>
-                            <td>{{ $label }}</td>
+                            <td>@include('admin.inspections._part_label', ['key' => $key, 'label' => $label])</td>
                             @foreach(CarInspection::PAINT_OPTIONS as $value => $optionLabel)
                                 <td class="paint-col">
                                     <label class="paint-option-label" for="paint_{{ $key }}_{{ $value }}">
@@ -119,9 +119,9 @@
                 </thead>
                 <tbody>
                     @foreach(CarInspection::INTERIOR_PARTS as $key => $label)
-                        @php $selected = $bodyPaint[$key] ?? ''; @endphp
+                        @php $selected = CarInspection::paintValueFrom($bodyPaint, $key) ?? ''; @endphp
                         <tr>
-                            <td>{{ $label }}</td>
+                            <td>@include('admin.inspections._part_label', ['key' => $key, 'label' => $label])</td>
                             @foreach(CarInspection::PAINT_OPTIONS as $value => $optionLabel)
                                 <td class="paint-col">
                                     <label class="paint-option-label" for="paint_{{ $key }}_{{ $value }}">

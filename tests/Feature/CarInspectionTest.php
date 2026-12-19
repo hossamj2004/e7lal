@@ -49,6 +49,95 @@ class CarInspectionTest extends TestCase
         $create->assertDontSee('min-width: 140px');
         $create->assertDontSee('min-width: 110px');
         $create->assertDontSee('table-responsive');
+
+        // Detailed engine-bay & trunk split (no legacy single rows)
+        $create->assertSee('كرتيرة يمين');
+        $create->assertSee('كرتيرة شمال');
+        $create->assertSee('شاسيه يمين');
+        $create->assertSee('شاسيه شمال');
+        $create->assertSee('ستارة الحوض');
+        $create->assertSee('ستارة الشنطة');
+        $create->assertSee('حلة / حوض الشنطة');
+        $create->assertSee('باقي الشنطة من الداخل');
+        $create->assertDontSee('حوض الموتور');
+        $create->assertDontSee('name="body_paint[engine_bay]"');
+        $create->assertDontSee('name="body_paint[trunk_bay]"');
+
+        // SVG diagrams under part names
+        $create->assertSee('part-diagram');
+        $create->assertSee('مخطط العربية من فوق');
+        $create->assertSee('صورة الحوض');
+        $create->assertSee('صورة الشنطة من الداخل');
+        $create->assertSee('مخطط القوايم والعتب');
+    }
+
+    public function test_legacy_engine_bay_and_trunk_values_fill_new_parts_on_edit_and_show(): void
+    {
+        $bodyPaint = [];
+        foreach (array_keys(CarInspection::EXTERIOR_PARTS) as $part) {
+            $bodyPaint[$part] = 'factory';
+        }
+        foreach (['front_pillar_right', 'front_pillar_left', 'middle_pillar_right', 'middle_pillar_left', 'rear_pillar_right', 'rear_pillar_left', 'sill_right', 'sill_left'] as $part) {
+            $bodyPaint[$part] = 'factory';
+        }
+        // Legacy keys only (pre-split records)
+        $bodyPaint['engine_bay'] = 'spray_with_filler';
+        $bodyPaint['trunk_bay'] = 'spray_no_filler';
+
+        $mechanical = [];
+        foreach (array_keys(CarInspection::MECHANICAL_ITEMS) as $item) {
+            $mechanical[$item] = ['status' => 'good', 'note' => null];
+        }
+
+        $inspection = CarInspection::factory()->create([
+            'car_name' => 'عربية قديمة',
+            'body_paint' => $bodyPaint,
+            'mechanical' => $mechanical,
+        ]);
+
+        $this->assertSame('spray_with_filler', $inspection->paintValue('apron_right'));
+        $this->assertSame('spray_with_filler', $inspection->paintValue('radiator_support'));
+        $this->assertSame('spray_no_filler', $inspection->paintValue('trunk_well'));
+        $this->assertSame('راشش بمعجون', $inspection->paintLabel('chassis_rail_left'));
+
+        $edit = $this->get(route('inspections.edit', $inspection));
+        $edit->assertOk();
+        $edit->assertSee('كرتيرة يمين');
+        $this->assertMatchesRegularExpression(
+            '/id="paint_apron_right_spray_with_filler"[^>]*\bchecked\b|\bchecked\b[^>]*id="paint_apron_right_spray_with_filler"/',
+            $edit->getContent()
+        );
+        $this->assertMatchesRegularExpression(
+            '/id="paint_trunk_well_spray_no_filler"[^>]*\bchecked\b|\bchecked\b[^>]*id="paint_trunk_well_spray_no_filler"/',
+            $edit->getContent()
+        );
+
+        $show = $this->get(route('inspections.show', $inspection));
+        $show->assertOk();
+        $show->assertSee('ستارة الحوض');
+        $show->assertSee('part-diagram');
+        $show->assertSee('راشش بمعجون');
+
+        $share = $this->get(route('inspections.share', $inspection->share_token));
+        $share->assertOk();
+        $share->assertSee('حلة / حوض الشنطة');
+        $share->assertSee('صورة الشنطة من الداخل');
+        $share->assertSee('part-diagram');
+    }
+
+    public function test_new_inspection_persists_split_engine_bay_and_trunk_parts(): void
+    {
+        $payload = $this->validPayload();
+        $payload['body_paint']['apron_right'] = 'spray_with_filler';
+        $payload['body_paint']['trunk_well'] = 'spray_no_filler';
+
+        $this->post(route('inspections.store'), $payload)->assertRedirect();
+
+        $inspection = CarInspection::first();
+        $this->assertSame('spray_with_filler', $inspection->body_paint['apron_right']);
+        $this->assertSame('spray_no_filler', $inspection->body_paint['trunk_well']);
+        $this->assertArrayNotHasKey('engine_bay', $inspection->body_paint);
+        $this->assertArrayNotHasKey('trunk_bay', $inspection->body_paint);
     }
 
     public function test_legacy_admin_inspection_urls_redirect_to_public_routes(): void
