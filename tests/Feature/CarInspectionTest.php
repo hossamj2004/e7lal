@@ -57,16 +57,18 @@ class CarInspectionTest extends TestCase
         $create->assertDontSee('name="body_paint[engine_bay]"');
         $create->assertDontSee('name="body_paint[trunk_bay]"');
 
-        // WebP hatchback diagrams
+        // WebP hatchback diagrams (cache-busted URLs)
         $create->assertSee('part-diagram-img');
-        $create->assertSee('imgs/inspections/hood.webp');
-        $create->assertSee('imgs/inspections/apron_right.webp');
-        $create->assertSee('imgs/inspections/trunk_well.webp');
-        $create->assertSee('loading="lazy"', false);
+        $create->assertSee('imgs/inspections/hood.webp?v=');
+        $create->assertSee('imgs/inspections/apron_right.webp?v=');
+        $create->assertSee('imgs/inspections/trunk_well.webp?v=');
+        $create->assertSee('imgs/inspections/front_pillar_right.webp?v=');
+        $create->assertSee('imgs/inspections/sill_left.webp?v=');
         $this->assertStringContainsString('loading="lazy"', $create->getContent());
         $this->assertStringContainsString('decoding="async"', $create->getContent());
         $this->assertFileExists(public_path('imgs/inspections/hood.webp'));
-        $this->assertFileExists(public_path('imgs/inspections/apron_right.webp'));
+        $this->assertFileExists(public_path('imgs/inspections/front_pillar_right.webp'));
+        $this->assertStringContainsString('?v=', CarInspection::partImageUrl('hood'));
 
         // رد على البارد only on interior
         $create->assertSee('رد على البارد');
@@ -94,7 +96,7 @@ class CarInspectionTest extends TestCase
         $show = $this->get(route('inspections.show', $inspection));
         $show->assertOk();
         $show->assertSee('رد على البارد');
-        $show->assertSee('imgs/inspections/apron_right.webp');
+        $show->assertSee('imgs/inspections/apron_right.webp?v=');
 
         // cold_repair on exterior must fail validation
         $bad = $this->validPayload();
@@ -144,11 +146,11 @@ class CarInspectionTest extends TestCase
         $show = $this->get(route('inspections.show', $inspection));
         $show->assertOk();
         $show->assertSee('part-diagram-img');
-        $show->assertSee('imgs/inspections/radiator_support.webp');
+        $show->assertSee('imgs/inspections/radiator_support.webp?v=');
 
         $share = $this->get(route('inspections.share', $inspection->share_token));
         $share->assertOk();
-        $share->assertSee('imgs/inspections/trunk_well.webp');
+        $share->assertSee('imgs/inspections/trunk_well.webp?v=');
     }
 
     public function test_new_inspection_persists_split_engine_bay_and_trunk_parts(): void
@@ -297,7 +299,7 @@ class CarInspectionTest extends TestCase
         $response->assertOk();
         $response->assertSee('هيونداي اكسنت');
         $response->assertSee('تقرير عام');
-        $response->assertSee('imgs/inspections/hood.webp');
+        $response->assertSee('imgs/inspections/hood.webp?v=');
         $response->assertDontSee('01777777777');
         $response->assertDontSee('تليفون صاحب العربية');
     }
