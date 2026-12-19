@@ -1,4 +1,4 @@
-@extends('layouts.dashboard')
+@extends('layouts.inspections')
 
 @section('title', 'تعديل كشف عربية - E7lal.com')
 @section('page-title', 'تعديل كشف: ' . $inspection->car_name)
@@ -33,7 +33,7 @@
     <p class="text-muted mb-0">تعديل كشف محفوظ رقم #{{ $inspection->id }}</p>
 </div>
 
-<form action="{{ route('admin.inspections.update', $inspection) }}" method="POST" id="inspection-form">
+<form action="{{ route('inspections.update', $inspection) }}" method="POST" id="inspection-form">
     @csrf
     @method('PUT')
     @include('admin.inspections._form', ['inspection' => $inspection])

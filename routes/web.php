@@ -15,7 +15,7 @@ use App\Http\Controllers\Admin\AdminDatabaseController;
 use App\Http\Controllers\Admin\AdminExchangeRequestController;
 use App\Http\Controllers\Admin\AdminTaskController;
 use App\Http\Controllers\Admin\AdminBlogPostController;
-use App\Http\Controllers\Admin\AdminCarInspectionController;
+use App\Http\Controllers\CarInspectionController;
 use App\Http\Controllers\CarInspectionShareController;
 use App\Http\Controllers\TaskBoardController;
 use App\Http\Controllers\BlogController;
@@ -57,9 +57,20 @@ Route::get('/blog/{post}', [BlogController::class, 'show'])->name('blog.show');
 
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 
-// Public shareable car inspection report (unguessable token)
+// Car inspections (public — no login required)
+Route::resource('inspections', CarInspectionController::class);
 Route::get('/inspection/share/{token}', [CarInspectionShareController::class, 'show'])
     ->name('inspections.share');
+
+// Legacy admin inspection URLs redirect to the public routes
+Route::redirect('/admin/inspections/create', '/inspections/create');
+Route::get('/admin/inspections/{inspection}/edit', function ($inspection) {
+    return redirect()->route('inspections.edit', $inspection);
+});
+Route::get('/admin/inspections/{inspection}', function ($inspection) {
+    return redirect()->route('inspections.show', $inspection);
+});
+Route::redirect('/admin/inspections', '/inspections');
 
 // Task Board routes (public, no login required for viewing/moving)
 Route::get('/tasks', [TaskBoardController::class, 'index'])->name('tasks');
@@ -156,8 +167,5 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
 
     // Blog management
     Route::resource('blog', AdminBlogPostController::class);
-
-    // Car inspections (كشف السيارات) — same auth middleware as other admin pages
-    Route::resource('inspections', AdminCarInspectionController::class);
 });
 // Database management

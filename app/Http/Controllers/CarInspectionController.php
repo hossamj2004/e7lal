@@ -1,13 +1,12 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Models\CarInspection;
 use App\Services\Saving\CarInspectionSavingService;
 use Illuminate\Http\Request;
 
-class AdminCarInspectionController extends Controller
+class CarInspectionController extends Controller
 {
     public function index(Request $request)
     {
@@ -41,7 +40,7 @@ class AdminCarInspectionController extends Controller
             $inspection = app(CarInspectionSavingService::class)->saveAndCommit($validated);
 
             return redirect()
-                ->route('admin.inspections.show', $inspection)
+                ->route('inspections.show', $inspection)
                 ->with('success', 'تم حفظ كشف العربية بنجاح');
         } catch (\Exception $e) {
             return back()->withErrors(['error' => $e->getMessage()])->withInput();
@@ -69,7 +68,7 @@ class AdminCarInspectionController extends Controller
             app(CarInspectionSavingService::class)->saveAndCommit($validated);
 
             return redirect()
-                ->route('admin.inspections.show', $inspection)
+                ->route('inspections.show', $inspection)
                 ->with('success', 'تم تحديث كشف العربية بنجاح');
         } catch (\Exception $e) {
             return back()->withErrors(['error' => $e->getMessage()])->withInput();
@@ -82,7 +81,7 @@ class AdminCarInspectionController extends Controller
             $inspection->delete();
 
             return redirect()
-                ->route('admin.inspections.index')
+                ->route('inspections.index')
                 ->with('success', 'تم حذف كشف العربية');
         } catch (\Exception $e) {
             return back()->with('error', 'مش قادرين نحذف الكشف دلوقتي');
