@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\CarInspection;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -35,80 +34,90 @@ class CarInspectionTest extends TestCase
         ], $overrides);
     }
 
-    private function adminUser(): User
+    public function test_guest_can_access_inspections_index_and_create_form(): void
     {
-        return User::factory()->admin()->create();
+        $index = $this->get(route('inspections.index'));
+        $index->assertOk();
+        $index->assertSee('كشوفات السيارات المحفوظة');
+
+        $create = $this->get(route('inspections.create'));
+        $create->assertOk();
+        $create->assertSee('كشف عربية جديد');
+        $create->assertSee('فابريكا بالكامل من برا');
     }
 
-    public function test_guest_cannot_access_inspections_index(): void
+    public function test_legacy_admin_inspection_urls_redirect_to_public_routes(): void
     {
-        $response = $this->get(route('admin.inspections.index'));
+        $this->get('/admin/inspections')
+            ->assertRedirect('/inspections');
 
-        $response->assertRedirect(route('login'));
+        $this->get('/admin/inspections/create')
+            ->assertRedirect('/inspections/create');
+
+        $inspection = CarInspection::factory()->create();
+
+        $this->get('/admin/inspections/' . $inspection->id)
+            ->assertRedirect(route('inspections.show', $inspection));
+
+        $this->get('/admin/inspections/' . $inspection->id . '/edit')
+            ->assertRedirect(route('inspections.edit', $inspection));
     }
 
-    public function test_authenticated_user_can_create_inspection(): void
+    public function test_guest_can_create_inspection_without_login(): void
     {
-        $admin = $this->adminUser();
-
-        $response = $this->actingAs($admin)->post(route('admin.inspections.store'), $this->validPayload());
+        $response = $this->post(route('inspections.store'), $this->validPayload());
 
         $inspection = CarInspection::first();
         $this->assertNotNull($inspection);
-        $response->assertRedirect(route('admin.inspections.show', $inspection));
+        $response->assertRedirect(route('inspections.show', $inspection));
+        $response->assertSessionMissing('url.intended');
 
         $this->assertDatabaseHas('car_inspections', [
             'car_name' => 'هيونداي النترا 2019',
             'owner_phone' => '01012345678',
-            'user_id' => $admin->id,
+            'user_id' => null,
         ]);
         $this->assertNotEmpty($inspection->share_token);
         $this->assertSame('factory', $inspection->body_paint['hood']);
         $this->assertSame('good', $inspection->mechanical['engine']['status']);
     }
 
-    public function test_inspections_can_be_listed_and_searched(): void
+    public function test_guest_can_list_and_search_inspections(): void
     {
-        $admin = $this->adminUser();
-
         CarInspection::factory()->create([
-            'user_id' => $admin->id,
             'car_name' => 'تويوتا كورولا',
             'owner_phone' => '01111111111',
         ]);
         CarInspection::factory()->create([
-            'user_id' => $admin->id,
             'car_name' => 'كيا سيراتو',
             'owner_phone' => '01222222222',
         ]);
 
-        $list = $this->actingAs($admin)->get(route('admin.inspections.index'));
+        $list = $this->get(route('inspections.index'));
         $list->assertOk();
         $list->assertSee('تويوتا كورولا');
         $list->assertSee('كيا سيراتو');
 
-        $byName = $this->actingAs($admin)->get(route('admin.inspections.index', ['q' => 'تويوتا']));
+        $byName = $this->get(route('inspections.index', ['q' => 'تويوتا']));
         $byName->assertOk();
         $byName->assertSee('تويوتا كورولا');
         $byName->assertDontSee('كيا سيراتو');
 
-        $byPhone = $this->actingAs($admin)->get(route('admin.inspections.index', ['q' => '01222222222']));
+        $byPhone = $this->get(route('inspections.index', ['q' => '01222222222']));
         $byPhone->assertOk();
         $byPhone->assertSee('كيا سيراتو');
         $byPhone->assertDontSee('تويوتا كورولا');
     }
 
-    public function test_inspection_details_are_visible_internally_including_phone(): void
+    public function test_guest_can_view_inspection_details_including_phone(): void
     {
-        $admin = $this->adminUser();
         $inspection = CarInspection::factory()->create([
-            'user_id' => $admin->id,
             'car_name' => 'شيفروليه أوبترا',
             'owner_phone' => '01555555555',
             'general_notes' => 'ملاحظة داخلية',
         ]);
 
-        $response = $this->actingAs($admin)->get(route('admin.inspections.show', $inspection));
+        $response = $this->get(route('inspections.show', $inspection));
 
         $response->assertOk();
         $response->assertSee('شيفروليه أوبترا');
@@ -118,14 +127,16 @@ class CarInspectionTest extends TestCase
         $response->assertSee('مشاركة على واتساب');
     }
 
-    public function test_inspection_can_be_edited(): void
+    public function test_guest_can_edit_and_update_inspection(): void
     {
-        $admin = $this->adminUser();
         $inspection = CarInspection::factory()->create([
-            'user_id' => $admin->id,
             'car_name' => 'نيسان صني',
             'owner_phone' => '01000000000',
         ]);
+
+        $edit = $this->get(route('inspections.edit', $inspection));
+        $edit->assertOk();
+        $edit->assertSee('نيسان صني');
 
         $payload = $this->validPayload([
             'car_name' => 'نيسان صني معدّلة',
@@ -138,10 +149,9 @@ class CarInspectionTest extends TestCase
             'note' => 'صوت خفيف',
         ];
 
-        $response = $this->actingAs($admin)
-            ->put(route('admin.inspections.update', $inspection), $payload);
+        $response = $this->put(route('inspections.update', $inspection), $payload);
 
-        $response->assertRedirect(route('admin.inspections.show', $inspection));
+        $response->assertRedirect(route('inspections.show', $inspection));
 
         $inspection->refresh();
         $this->assertSame('نيسان صني معدّلة', $inspection->car_name);
@@ -150,6 +160,18 @@ class CarInspectionTest extends TestCase
         $this->assertSame('needs_service', $inspection->mechanical['engine']['status']);
         $this->assertSame('صوت خفيف', $inspection->mechanical['engine']['note']);
         $this->assertSame('تم التحديث', $inspection->general_notes);
+    }
+
+    public function test_guest_can_delete_inspection(): void
+    {
+        $inspection = CarInspection::factory()->create([
+            'car_name' => 'فيات تيبو',
+        ]);
+
+        $response = $this->delete(route('inspections.destroy', $inspection));
+
+        $response->assertRedirect(route('inspections.index'));
+        $this->assertDatabaseMissing('car_inspections', ['id' => $inspection->id]);
     }
 
     public function test_public_share_page_hides_owner_phone(): void
@@ -178,15 +200,14 @@ class CarInspectionTest extends TestCase
         $response->assertNotFound();
     }
 
-    public function test_create_form_requires_core_fields(): void
+    public function test_create_form_requires_core_fields_without_login_redirect(): void
     {
-        $admin = $this->adminUser();
+        $response = $this
+            ->from(route('inspections.create'))
+            ->post(route('inspections.store'), []);
 
-        $response = $this->actingAs($admin)
-            ->from(route('admin.inspections.create'))
-            ->post(route('admin.inspections.store'), []);
-
-        $response->assertRedirect(route('admin.inspections.create'));
+        $response->assertRedirect(route('inspections.create'));
         $response->assertSessionHasErrors(['car_name', 'owner_phone', 'body_paint', 'mechanical']);
+        $this->assertFalse($response->isRedirect(route('login')));
     }
 }

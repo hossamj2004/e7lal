@@ -1,4 +1,4 @@
-@extends('layouts.dashboard')
+@extends('layouts.inspections')
 
 @section('title', 'عرض كشف عربية - E7lal.com')
 @section('page-title', 'تفاصيل كشف العربية')
@@ -6,10 +6,10 @@
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div class="d-flex flex-wrap gap-2">
-        <a href="{{ route('admin.inspections.edit', $inspection) }}" class="btn btn-primary-custom">
+        <a href="{{ route('inspections.edit', $inspection) }}" class="btn btn-primary-custom">
             <i class="bi bi-pencil me-1"></i>تعديل
         </a>
-        <a href="{{ route('admin.inspections.index') }}" class="btn btn-outline-secondary">رجوع للقائمة</a>
+        <a href="{{ route('inspections.index') }}" class="btn btn-outline-secondary">رجوع للقائمة</a>
     </div>
 </div>
 

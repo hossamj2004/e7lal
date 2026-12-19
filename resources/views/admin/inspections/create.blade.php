@@ -1,4 +1,4 @@
-@extends('layouts.dashboard')
+@extends('layouts.inspections')
 
 @section('title', 'كشف عربية جديد - E7lal.com')
 @section('page-title', 'كشف عربية جديد')
@@ -34,7 +34,7 @@
     <p class="text-muted mb-0">املأ الكشف بسرعة من الموبايل أو الكمبيوتر</p>
 </div>
 
-<form action="{{ route('admin.inspections.store') }}" method="POST" id="inspection-form">
+<form action="{{ route('inspections.store') }}" method="POST" id="inspection-form">
     @csrf
     @include('admin.inspections._form')
 </form>

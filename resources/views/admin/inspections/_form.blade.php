@@ -171,5 +171,5 @@
     <button type="submit" class="btn btn-primary-custom btn-lg">
         <i class="bi bi-check2-circle me-1"></i>{{ $isEdit ? 'تحديث الكشف' : 'حفظ الكشف' }}
     </button>
-    <a href="{{ route('admin.inspections.index') }}" class="btn btn-outline-secondary btn-lg">رجوع للقائمة</a>
+    <a href="{{ route('inspections.index') }}" class="btn btn-outline-secondary btn-lg">رجوع للقائمة</a>
 </div>

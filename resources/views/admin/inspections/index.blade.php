@@ -1,4 +1,4 @@
-@extends('layouts.dashboard')
+@extends('layouts.inspections')
 
 @section('title', 'كشف السيارات - E7lal.com')
 @section('page-title', 'كشوفات السيارات المحفوظة')
@@ -6,13 +6,13 @@
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <p class="text-muted mb-0">ارجع لأي كشف سابق، دور بالاسم أو رقم التليفون</p>
-    <a href="{{ route('admin.inspections.create') }}" class="btn btn-primary-custom">
+    <a href="{{ route('inspections.create') }}" class="btn btn-primary-custom">
         <i class="bi bi-plus-circle me-2"></i>كشف جديد
     </a>
 </div>
 
 <div class="table-card mb-4">
-    <form method="GET" action="{{ route('admin.inspections.index') }}" class="row g-2 align-items-end">
+    <form method="GET" action="{{ route('inspections.index') }}" class="row g-2 align-items-end">
         <div class="col-md-8">
             <label class="form-label fw-semibold">بحث</label>
             <input type="search" name="q" value="{{ $search }}" class="form-control"
@@ -23,7 +23,7 @@
                 <i class="bi bi-search me-1"></i>بحث
             </button>
             @if($search !== '')
-                <a href="{{ route('admin.inspections.index') }}" class="btn btn-outline-secondary">مسح</a>
+                <a href="{{ route('inspections.index') }}" class="btn btn-outline-secondary">مسح</a>
             @endif
         </div>
     </form>
@@ -50,16 +50,16 @@
                         <td>{{ $inspection->created_at->format('Y-m-d H:i') }}</td>
                         <td>
                             <div class="d-flex flex-wrap gap-1">
-                                <a href="{{ route('admin.inspections.show', $inspection) }}" class="btn btn-sm btn-outline-primary" title="عرض">
+                                <a href="{{ route('inspections.show', $inspection) }}" class="btn btn-sm btn-outline-primary" title="عرض">
                                     <i class="bi bi-eye"></i>
                                 </a>
-                                <a href="{{ route('admin.inspections.edit', $inspection) }}" class="btn btn-sm btn-outline-secondary" title="تعديل">
+                                <a href="{{ route('inspections.edit', $inspection) }}" class="btn btn-sm btn-outline-secondary" title="تعديل">
                                     <i class="bi bi-pencil"></i>
                                 </a>
                                 <a href="{{ $inspection->share_url }}" class="btn btn-sm btn-outline-success" target="_blank" title="رابط المشاركة">
                                     <i class="bi bi-share"></i>
                                 </a>
-                                <form action="{{ route('admin.inspections.destroy', $inspection) }}" method="POST" class="d-inline"
+                                <form action="{{ route('inspections.destroy', $inspection) }}" method="POST" class="d-inline"
                                       onsubmit="return confirm('متأكد إنك عايز تحذف الكشف ده؟')">
                                     @csrf
                                     @method('DELETE')
@@ -78,7 +78,7 @@
                                 مطابقة للبحث
                             @endif
                             .
-                            <a href="{{ route('admin.inspections.create') }}">اعمل كشف جديد</a>
+                            <a href="{{ route('inspections.create') }}">اعمل كشف جديد</a>
                         </td>
                     </tr>
                 @endforelse
