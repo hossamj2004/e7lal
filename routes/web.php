@@ -15,6 +15,8 @@ use App\Http\Controllers\Admin\AdminDatabaseController;
 use App\Http\Controllers\Admin\AdminExchangeRequestController;
 use App\Http\Controllers\Admin\AdminTaskController;
 use App\Http\Controllers\Admin\AdminBlogPostController;
+use App\Http\Controllers\Admin\AdminCarInspectionController;
+use App\Http\Controllers\CarInspectionShareController;
 use App\Http\Controllers\TaskBoardController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\SitemapController;
@@ -54,6 +56,10 @@ Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
 Route::get('/blog/{post}', [BlogController::class, 'show'])->name('blog.show');
 
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
+
+// Public shareable car inspection report (unguessable token)
+Route::get('/inspection/share/{token}', [CarInspectionShareController::class, 'show'])
+    ->name('inspections.share');
 
 // Task Board routes (public, no login required for viewing/moving)
 Route::get('/tasks', [TaskBoardController::class, 'index'])->name('tasks');
@@ -150,5 +156,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
 
     // Blog management
     Route::resource('blog', AdminBlogPostController::class);
+
+    // Car inspections (كشف السيارات) — same auth middleware as other admin pages
+    Route::resource('inspections', AdminCarInspectionController::class);
 });
 // Database management

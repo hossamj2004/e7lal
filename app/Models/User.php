@@ -44,6 +44,11 @@ class User extends Authenticatable
         return $this->hasMany(Offer::class);
     }
 
+    public function carInspections()
+    {
+        return $this->hasMany(CarInspection::class);
+    }
+
     public function activeUserCar()
     {
         return $this->hasOne(UserCar::class)->where('is_active', true);
