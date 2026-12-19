@@ -23,15 +23,45 @@
 
     .inspection-table th:first-child,
     .inspection-table td:first-child {
-        width: 28%;
+        width: 32%;
         text-align: right;
         font-weight: 600;
     }
 
     .inspection-table th.paint-col,
     .inspection-table td.paint-col {
-        width: 24%;
+        width: 22.666%;
         text-align: center;
+    }
+
+    .part-label-cell {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.35rem;
+        text-align: center;
+        max-width: 100%;
+    }
+
+    .part-label-text {
+        font-size: 0.82rem;
+        line-height: 1.25;
+        font-weight: 700;
+        word-break: break-word;
+    }
+
+    .part-diagram {
+        display: block;
+        line-height: 0;
+        max-width: 100%;
+    }
+
+    .part-diagram svg {
+        display: block;
+        width: 64px;
+        height: auto;
+        max-width: 100%;
+        margin: 0 auto;
     }
 
     .inspection-table thead th {
@@ -125,6 +155,10 @@
         vertical-align: middle;
     }
 
+    .report-table td:first-child {
+        width: 52%;
+    }
+
     .report-table-wrap,
     .list-table-wrap {
         overflow-x: hidden;
@@ -146,9 +180,17 @@
 
         .inspection-table th:first-child,
         .inspection-table td:first-child {
-            width: 26%;
+            width: 34%;
             font-size: 0.78rem;
-            padding-inline: 0.25rem;
+            padding-inline: 0.2rem;
+        }
+
+        .part-label-text {
+            font-size: 0.72rem;
+        }
+
+        .part-diagram svg {
+            width: 56px;
         }
 
         .inspection-table .form-check-input {

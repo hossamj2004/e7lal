@@ -57,10 +57,32 @@ class CarInspection extends Model
         'middle_pillar_left' => 'قايم وسطي شمال',
         'rear_pillar_right' => 'قايم خلفي يمين',
         'rear_pillar_left' => 'قايم خلفي شمال',
-        'engine_bay' => 'حوض الموتور',
-        'trunk_bay' => 'حوض الشنطة',
+        // Engine bay (was: engine_bay / حوض الموتور)
+        'apron_right' => 'كرتيرة يمين',
+        'apron_left' => 'كرتيرة شمال',
+        'chassis_rail_right' => 'شاسيه يمين',
+        'chassis_rail_left' => 'شاسيه شمال',
+        'radiator_support' => 'ستارة الحوض',
+        // Inner trunk (was: trunk_bay / حوض الشنطة)
+        'trunk_curtain' => 'ستارة الشنطة',
+        'trunk_well' => 'حلة / حوض الشنطة',
+        'trunk_inner_rest' => 'باقي الشنطة من الداخل',
         'sill_right' => 'عتب يمين',
         'sill_left' => 'عتب شمال',
+    ];
+
+    /**
+     * Old body_paint keys → new keys that inherit their value when missing.
+     */
+    public const LEGACY_PAINT_FALLBACKS = [
+        'apron_right' => 'engine_bay',
+        'apron_left' => 'engine_bay',
+        'chassis_rail_right' => 'engine_bay',
+        'chassis_rail_left' => 'engine_bay',
+        'radiator_support' => 'engine_bay',
+        'trunk_curtain' => 'trunk_bay',
+        'trunk_well' => 'trunk_bay',
+        'trunk_inner_rest' => 'trunk_bay',
     ];
 
     public const MECHANICAL_ITEMS = [
@@ -105,9 +127,28 @@ class CarInspection extends Model
         return array_merge(self::EXTERIOR_PARTS, self::INTERIOR_PARTS);
     }
 
+    public static function paintValueFrom(array $bodyPaint, string $partKey): ?string
+    {
+        if (array_key_exists($partKey, $bodyPaint) && $bodyPaint[$partKey] !== null && $bodyPaint[$partKey] !== '') {
+            return $bodyPaint[$partKey];
+        }
+
+        $legacyKey = self::LEGACY_PAINT_FALLBACKS[$partKey] ?? null;
+        if ($legacyKey && array_key_exists($legacyKey, $bodyPaint) && $bodyPaint[$legacyKey] !== null && $bodyPaint[$legacyKey] !== '') {
+            return $bodyPaint[$legacyKey];
+        }
+
+        return null;
+    }
+
+    public function paintValue(string $partKey): ?string
+    {
+        return self::paintValueFrom($this->body_paint ?? [], $partKey);
+    }
+
     public function paintLabel(string $partKey): string
     {
-        $value = $this->body_paint[$partKey] ?? null;
+        $value = $this->paintValue($partKey);
 
         return self::PAINT_OPTIONS[$value] ?? '—';
     }
@@ -124,5 +165,27 @@ class CarInspection extends Model
         $note = $this->mechanical[$itemKey]['note'] ?? null;
 
         return $note !== null && $note !== '' ? $note : null;
+    }
+
+    /**
+     * Which SVG template to use for a part diagram.
+     */
+    public static function diagramTemplate(string $partKey): string
+    {
+        if (array_key_exists($partKey, self::EXTERIOR_PARTS)) {
+            return 'exterior';
+        }
+
+        if (in_array($partKey, [
+            'apron_right', 'apron_left', 'chassis_rail_right', 'chassis_rail_left', 'radiator_support',
+        ], true)) {
+            return 'engine_bay';
+        }
+
+        if (in_array($partKey, ['trunk_curtain', 'trunk_well', 'trunk_inner_rest'], true)) {
+            return 'trunk';
+        }
+
+        return 'pillars';
     }
 }
