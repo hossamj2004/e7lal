@@ -204,6 +204,10 @@ class CarInspection extends Model
 
     public static function partImageUrl(string $partKey): string
     {
-        return asset('imgs/inspections/' . $partKey . '.webp');
+        $relative = 'imgs/inspections/' . $partKey . '.webp';
+        $path = public_path($relative);
+        $version = is_file($path) ? (string) filemtime($path) : '1';
+
+        return asset($relative) . '?v=' . $version;
     }
 }
