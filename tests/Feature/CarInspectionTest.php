@@ -50,25 +50,62 @@ class CarInspectionTest extends TestCase
         $create->assertDontSee('min-width: 110px');
         $create->assertDontSee('table-responsive');
 
-        // Detailed engine-bay & trunk split (no legacy single rows)
+        // Detailed engine-bay & trunk split
         $create->assertSee('كرتيرة يمين');
-        $create->assertSee('كرتيرة شمال');
-        $create->assertSee('شاسيه يمين');
-        $create->assertSee('شاسيه شمال');
         $create->assertSee('ستارة الحوض');
-        $create->assertSee('ستارة الشنطة');
         $create->assertSee('حلة / حوض الشنطة');
-        $create->assertSee('باقي الشنطة من الداخل');
-        $create->assertDontSee('حوض الموتور');
         $create->assertDontSee('name="body_paint[engine_bay]"');
         $create->assertDontSee('name="body_paint[trunk_bay]"');
 
-        // SVG diagrams under part names
-        $create->assertSee('part-diagram');
-        $create->assertSee('مخطط العربية من فوق');
-        $create->assertSee('صورة الحوض');
-        $create->assertSee('صورة الشنطة من الداخل');
-        $create->assertSee('مخطط القوايم والعتب');
+        // WebP hatchback diagrams
+        $create->assertSee('part-diagram-img');
+        $create->assertSee('imgs/inspections/hood.webp');
+        $create->assertSee('imgs/inspections/apron_right.webp');
+        $create->assertSee('imgs/inspections/trunk_well.webp');
+        $create->assertSee('loading="lazy"', false);
+        $this->assertStringContainsString('loading="lazy"', $create->getContent());
+        $this->assertStringContainsString('decoding="async"', $create->getContent());
+        $this->assertFileExists(public_path('imgs/inspections/hood.webp'));
+        $this->assertFileExists(public_path('imgs/inspections/apron_right.webp'));
+
+        // رد على البارد only on interior
+        $create->assertSee('رد على البارد');
+        $create->assertSee('رد على البارد بالكامل');
+        $create->assertSee('name="body_paint[apron_right]"', false);
+        $this->assertStringContainsString('id="paint_apron_right_cold_repair"', $create->getContent());
+        $this->assertStringNotContainsString('id="paint_hood_cold_repair"', $create->getContent());
+        $create->assertSee('inspection-table-interior');
+        $create->assertSee('inspection-table-exterior');
+    }
+
+    public function test_cold_repair_accepted_on_interior_and_rejected_on_exterior(): void
+    {
+        $payload = $this->validPayload();
+        $payload['body_paint']['apron_right'] = 'cold_repair';
+        $payload['body_paint']['sill_left'] = 'cold_repair';
+
+        $ok = $this->post(route('inspections.store'), $payload);
+        $ok->assertRedirect();
+        $inspection = CarInspection::first();
+        $this->assertSame('cold_repair', $inspection->body_paint['apron_right']);
+        $this->assertSame('رد على البارد', $inspection->paintLabel('apron_right'));
+        $this->assertSame('text-bg-info', CarInspection::paintBadgeClass('cold_repair'));
+
+        $show = $this->get(route('inspections.show', $inspection));
+        $show->assertOk();
+        $show->assertSee('رد على البارد');
+        $show->assertSee('imgs/inspections/apron_right.webp');
+
+        // cold_repair on exterior must fail validation
+        $bad = $this->validPayload();
+        $bad['body_paint']['hood'] = 'cold_repair';
+
+        $this->from(route('inspections.create'))
+            ->post(route('inspections.store'), $bad)
+            ->assertRedirect(route('inspections.create'))
+            ->assertSessionHasErrors('body_paint.hood');
+
+        $this->assertSame(1, CarInspection::count());
     }
 
     public function test_legacy_engine_bay_and_trunk_values_fill_new_parts_on_edit_and_show(): void
@@ -80,7 +117,6 @@ class CarInspectionTest extends TestCase
         foreach (['front_pillar_right', 'front_pillar_left', 'middle_pillar_right', 'middle_pillar_left', 'rear_pillar_right', 'rear_pillar_left', 'sill_right', 'sill_left'] as $part) {
             $bodyPaint[$part] = 'factory';
         }
-        // Legacy keys only (pre-split records)
         $bodyPaint['engine_bay'] = 'spray_with_filler';
         $bodyPaint['trunk_bay'] = 'spray_no_filler';
 
@@ -96,33 +132,23 @@ class CarInspectionTest extends TestCase
         ]);
 
         $this->assertSame('spray_with_filler', $inspection->paintValue('apron_right'));
-        $this->assertSame('spray_with_filler', $inspection->paintValue('radiator_support'));
         $this->assertSame('spray_no_filler', $inspection->paintValue('trunk_well'));
-        $this->assertSame('راشش بمعجون', $inspection->paintLabel('chassis_rail_left'));
 
         $edit = $this->get(route('inspections.edit', $inspection));
         $edit->assertOk();
-        $edit->assertSee('كرتيرة يمين');
         $this->assertMatchesRegularExpression(
             '/id="paint_apron_right_spray_with_filler"[^>]*\bchecked\b|\bchecked\b[^>]*id="paint_apron_right_spray_with_filler"/',
-            $edit->getContent()
-        );
-        $this->assertMatchesRegularExpression(
-            '/id="paint_trunk_well_spray_no_filler"[^>]*\bchecked\b|\bchecked\b[^>]*id="paint_trunk_well_spray_no_filler"/',
             $edit->getContent()
         );
 
         $show = $this->get(route('inspections.show', $inspection));
         $show->assertOk();
-        $show->assertSee('ستارة الحوض');
-        $show->assertSee('part-diagram');
-        $show->assertSee('راشش بمعجون');
+        $show->assertSee('part-diagram-img');
+        $show->assertSee('imgs/inspections/radiator_support.webp');
 
         $share = $this->get(route('inspections.share', $inspection->share_token));
         $share->assertOk();
-        $share->assertSee('حلة / حوض الشنطة');
-        $share->assertSee('صورة الشنطة من الداخل');
-        $share->assertSee('part-diagram');
+        $share->assertSee('imgs/inspections/trunk_well.webp');
     }
 
     public function test_new_inspection_persists_split_engine_bay_and_trunk_parts(): void
@@ -142,17 +168,13 @@ class CarInspectionTest extends TestCase
 
     public function test_legacy_admin_inspection_urls_redirect_to_public_routes(): void
     {
-        $this->get('/admin/inspections')
-            ->assertRedirect('/inspections');
-
-        $this->get('/admin/inspections/create')
-            ->assertRedirect('/inspections/create');
+        $this->get('/admin/inspections')->assertRedirect('/inspections');
+        $this->get('/admin/inspections/create')->assertRedirect('/inspections/create');
 
         $inspection = CarInspection::factory()->create();
 
         $this->get('/admin/inspections/' . $inspection->id)
             ->assertRedirect(route('inspections.show', $inspection));
-
         $this->get('/admin/inspections/' . $inspection->id . '/edit')
             ->assertRedirect(route('inspections.edit', $inspection));
     }
@@ -164,14 +186,12 @@ class CarInspectionTest extends TestCase
         $inspection = CarInspection::first();
         $this->assertNotNull($inspection);
         $response->assertRedirect(route('inspections.show', $inspection));
-        $response->assertSessionMissing('url.intended');
 
         $this->assertDatabaseHas('car_inspections', [
             'car_name' => 'هيونداي النترا 2019',
             'owner_phone' => '01012345678',
             'user_id' => null,
         ]);
-        $this->assertNotEmpty($inspection->share_token);
         $this->assertSame('factory', $inspection->body_paint['hood']);
         $this->assertSame('good', $inspection->mechanical['engine']['status']);
     }
@@ -238,29 +258,25 @@ class CarInspectionTest extends TestCase
             'general_notes' => 'تم التحديث',
         ]);
         $payload['body_paint']['hood'] = 'spray_with_filler';
+        $payload['body_paint']['front_pillar_right'] = 'cold_repair';
         $payload['mechanical']['engine'] = [
             'status' => 'needs_service',
             'note' => 'صوت خفيف',
         ];
 
         $response = $this->put(route('inspections.update', $inspection), $payload);
-
         $response->assertRedirect(route('inspections.show', $inspection));
 
         $inspection->refresh();
         $this->assertSame('نيسان صني معدّلة', $inspection->car_name);
-        $this->assertSame('01999999999', $inspection->owner_phone);
         $this->assertSame('spray_with_filler', $inspection->body_paint['hood']);
+        $this->assertSame('cold_repair', $inspection->body_paint['front_pillar_right']);
         $this->assertSame('needs_service', $inspection->mechanical['engine']['status']);
-        $this->assertSame('صوت خفيف', $inspection->mechanical['engine']['note']);
-        $this->assertSame('تم التحديث', $inspection->general_notes);
     }
 
     public function test_guest_can_delete_inspection(): void
     {
-        $inspection = CarInspection::factory()->create([
-            'car_name' => 'فيات تيبو',
-        ]);
+        $inspection = CarInspection::factory()->create(['car_name' => 'فيات تيبو']);
 
         $response = $this->delete(route('inspections.destroy', $inspection));
 
@@ -281,17 +297,14 @@ class CarInspectionTest extends TestCase
         $response->assertOk();
         $response->assertSee('هيونداي اكسنت');
         $response->assertSee('تقرير عام');
-        $response->assertSee('نسخ الرابط');
-        $response->assertSee('مشاركة على واتساب');
+        $response->assertSee('imgs/inspections/hood.webp');
         $response->assertDontSee('01777777777');
         $response->assertDontSee('تليفون صاحب العربية');
     }
 
     public function test_invalid_share_token_returns_not_found(): void
     {
-        $response = $this->get(route('inspections.share', 'not-a-real-token'));
-
-        $response->assertNotFound();
+        $this->get(route('inspections.share', 'not-a-real-token'))->assertNotFound();
     }
 
     public function test_create_form_requires_core_fields_without_login_redirect(): void

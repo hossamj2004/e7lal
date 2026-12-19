@@ -90,7 +90,8 @@ class CarInspectionController extends Controller
 
     private function validateInspection(Request $request): array
     {
-        $paintRule = 'required|in:' . implode(',', array_keys(CarInspection::PAINT_OPTIONS));
+        $exteriorPaintRule = 'required|in:' . implode(',', array_keys(CarInspection::EXTERIOR_PAINT_OPTIONS));
+        $interiorPaintRule = 'required|in:' . implode(',', array_keys(CarInspection::INTERIOR_PAINT_OPTIONS));
         $statusRule = 'required|in:' . implode(',', array_keys(CarInspection::MECHANICAL_STATUSES));
 
         $rules = [
@@ -101,8 +102,12 @@ class CarInspectionController extends Controller
             'mechanical' => 'required|array',
         ];
 
-        foreach (array_keys(CarInspection::allBodyParts()) as $part) {
-            $rules["body_paint.$part"] = $paintRule;
+        foreach (array_keys(CarInspection::EXTERIOR_PARTS) as $part) {
+            $rules["body_paint.$part"] = $exteriorPaintRule;
+        }
+
+        foreach (array_keys(CarInspection::INTERIOR_PARTS) as $part) {
+            $rules["body_paint.$part"] = $interiorPaintRule;
         }
 
         foreach (array_keys(CarInspection::MECHANICAL_ITEMS) as $item) {
