@@ -4,33 +4,11 @@
 @section('page-title', 'كشف عربية جديد')
 
 @section('styles')
-<style>
-    .inspection-table .form-check-input {
-        width: 1.35rem;
-        height: 1.35rem;
-        cursor: pointer;
-        margin: 0;
-    }
-    .inspection-table tbody tr:hover { background: #f8fafb; }
-    .bulk-select .btn { font-size: 0.8rem; }
-    .mechanical-item { background: #fff; }
-    .sticky-actions {
-        position: sticky;
-        bottom: 0;
-        background: rgba(248, 249, 250, 0.95);
-        padding: 12px 0;
-        z-index: 10;
-        border-top: 1px solid #e9ecef;
-    }
-    @media (max-width: 576px) {
-        .bulk-select { width: 100%; }
-        .bulk-select .btn { flex: 1 1 100%; }
-    }
-</style>
+@include('admin.inspections._styles')
 @endsection
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="mb-4">
     <p class="text-muted mb-0">املأ الكشف بسرعة من الموبايل أو الكمبيوتر</p>
 </div>
 

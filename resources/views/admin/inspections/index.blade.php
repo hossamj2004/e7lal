@@ -3,6 +3,10 @@
 @section('title', 'كشف السيارات - E7lal.com')
 @section('page-title', 'كشوفات السيارات المحفوظة')
 
+@section('styles')
+@include('admin.inspections._styles')
+@endsection
+
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <p class="text-muted mb-0">ارجع لأي كشف سابق، دور بالاسم أو رقم التليفون</p>
@@ -18,7 +22,7 @@
             <input type="search" name="q" value="{{ $search }}" class="form-control"
                    placeholder="اسم العربية أو رقم التليفون...">
         </div>
-        <div class="col-md-4 d-flex gap-2">
+        <div class="col-md-4 d-flex flex-wrap gap-2">
             <button type="submit" class="btn btn-primary-custom flex-grow-1">
                 <i class="bi bi-search me-1"></i>بحث
             </button>
@@ -30,8 +34,15 @@
 </div>
 
 <div class="table-card">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
+    <div class="list-table-wrap">
+        <table class="table table-hover align-middle list-table mb-0">
+            <colgroup>
+                <col style="width: 10%;">
+                <col style="width: 28%;">
+                <col style="width: 22%;">
+                <col style="width: 20%;">
+                <col style="width: 20%;">
+            </colgroup>
             <thead>
                 <tr>
                     <th>#</th>

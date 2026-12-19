@@ -44,6 +44,11 @@ class CarInspectionTest extends TestCase
         $create->assertOk();
         $create->assertSee('كشف عربية جديد');
         $create->assertSee('فابريكا بالكامل من برا');
+        $create->assertSee('inspection-table');
+        $create->assertSee('table-layout: fixed');
+        $create->assertDontSee('min-width: 140px');
+        $create->assertDontSee('min-width: 110px');
+        $create->assertDontSee('table-responsive');
     }
 
     public function test_legacy_admin_inspection_urls_redirect_to_public_routes(): void
