@@ -20,6 +20,8 @@ use App\Http\Controllers\CarInspectionShareController;
 use App\Http\Controllers\TaskBoardController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\SwapCrm\SwapCrmController;
+use App\Http\Middleware\SwapCrmNoIndex;
 use App\Models\Car;
 use Illuminate\Support\Facades\Route;
 
@@ -168,4 +170,34 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
     // Blog management
     Route::resource('blog', AdminBlogPostController::class);
 });
+/*
+|--------------------------------------------------------------------------
+| Swap CRM (secret URL — no login)
+|--------------------------------------------------------------------------
+|
+| Mounted under a long hard-to-guess path from config/swap_crm.php.
+| Intentionally unlisted in public nav / sitemap. noindex on every response.
+|
+*/
+$swapCrmSecret = trim((string) config('swap_crm.secret_path'), '/');
+
+if ($swapCrmSecret !== '') {
+    Route::prefix($swapCrmSecret)
+        ->name('swap-crm.')
+        ->middleware([SwapCrmNoIndex::class])
+        ->group(function () {
+            Route::get('/', [SwapCrmController::class, 'index'])->name('index');
+            Route::post('/leads', [SwapCrmController::class, 'store'])->name('leads.store');
+            Route::get('/leads/{lead}', [SwapCrmController::class, 'show'])->name('show');
+            Route::put('/leads/{lead}', [SwapCrmController::class, 'update'])->name('leads.update');
+            Route::post('/leads/{lead}/stage', [SwapCrmController::class, 'changeStage'])->name('leads.stage');
+            Route::post('/leads/{lead}/messages', [SwapCrmController::class, 'storeMessage'])->name('leads.messages.store');
+            Route::post('/leads/{lead}/chat-paste', [SwapCrmController::class, 'pasteChat'])->name('leads.chat-paste');
+            Route::post('/leads/{lead}/follow-ups', [SwapCrmController::class, 'storeFollowUp'])->name('leads.follow-ups.store');
+            Route::post('/follow-ups/{followUp}/complete', [SwapCrmController::class, 'completeFollowUp'])->name('follow-ups.complete');
+            Route::post('/import/exchange-requests/{exchangeRequest}', [SwapCrmController::class, 'importExchangeRequest'])
+                ->name('import.exchange-request');
+        });
+}
+
 // Database management
