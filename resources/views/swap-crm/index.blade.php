@@ -1,0 +1,155 @@
+@extends('layouts.swap-crm')
+
+@section('title', 'CRM البدل')
+
+@section('header_actions')
+    <button type="button" class="btn btn-crm-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addLeadModal">
+        <i class="bi bi-plus-lg"></i> إضافة ليد
+    </button>
+    @if($importableRequests->isNotEmpty())
+        <button type="button" class="btn btn-crm-ghost btn-sm" data-bs-toggle="modal" data-bs-target="#importModal">
+            <i class="bi bi-download"></i> استيراد طلبات
+        </button>
+    @endif
+@endsection
+
+@section('content')
+    <nav class="stage-tabs" aria-label="مراحل الليدات">
+        <a href="{{ route('swap-crm.index', array_filter(['q' => $search ?: null])) }}"
+           class="stage-tab {{ $stage === 'all' ? 'active' : '' }}">
+            الكل <span class="count">{{ $stageCounts['all'] ?? 0 }}</span>
+        </a>
+        @foreach(\App\Models\SwapLead::STAGES as $key => $label)
+            <a href="{{ route('swap-crm.index', array_filter(['stage' => $key, 'q' => $search ?: null])) }}"
+               class="stage-tab {{ $stage === $key ? 'active' : '' }}">
+                {{ $label }} <span class="count">{{ $stageCounts[$key] ?? 0 }}</span>
+            </a>
+        @endforeach
+    </nav>
+
+    <form method="get" action="{{ route('swap-crm.index') }}" class="search-bar">
+        @if($stage !== 'all')
+            <input type="hidden" name="stage" value="{{ $stage }}">
+        @endif
+        <i class="bi bi-search text-muted"></i>
+        <input type="search" name="q" value="{{ $search }}" placeholder="بحث بالاسم أو الهاتف أو العربية..." autocomplete="off">
+        <button class="btn btn-sm btn-outline-secondary" type="submit">بحث</button>
+    </form>
+
+    @if($leads->isEmpty())
+        <div class="empty-state panel">
+            <i class="bi bi-inbox" style="font-size: 2.5rem;"></i>
+            <p class="mt-2 mb-0">مفيش ليدات في المرحلة دي</p>
+            <button type="button" class="btn btn-crm-primary mt-3" data-bs-toggle="modal" data-bs-target="#addLeadModal">
+                إضافة أول ليد
+            </button>
+        </div>
+    @else
+        <div class="lead-grid">
+            @foreach($leads as $lead)
+                @php
+                    $cardClass = '';
+                    if ($lead->openFollowUps->contains(fn ($f) => $f->isOverdue())) {
+                        $cardClass = 'overdue';
+                    } elseif ($lead->openFollowUps->contains(fn ($f) => $f->isDueToday())) {
+                        $cardClass = 'due-today';
+                    }
+                @endphp
+                <article class="lead-card {{ $cardClass }}">
+                    <div class="d-flex justify-content-between gap-2 align-items-start">
+                        <div style="min-width:0">
+                            <h3>
+                                <a href="{{ route('swap-crm.show', $lead) }}" class="text-decoration-none text-dark">
+                                    {{ $lead->client_name }}
+                                </a>
+                            </h3>
+                            <div class="meta-line">{{ $lead->phone }} · {{ $lead->source_label }}</div>
+                        </div>
+                        <span class="badge text-bg-light border">{{ $lead->stage_label }}</span>
+                    </div>
+
+                    <div class="meta-line">
+                        <strong>{{ $lead->car_title }}</strong>
+                        · {{ $lead->formatted_asking_price }}
+                    </div>
+
+                    @if($lead->wanted_car || $lead->targetCar)
+                        <div class="meta-line">
+                            عايز:
+                            {{ $lead->wanted_car ?: ($lead->targetCar?->full_name) }}
+                        </div>
+                    @endif
+
+                    <div class="quick-row">
+                        @if($lead->whatsapp_url)
+                            <a class="btn btn-success btn-sm" href="{{ $lead->whatsapp_url }}" target="_blank" rel="noopener">
+                                <i class="bi bi-whatsapp"></i>
+                            </a>
+                        @endif
+                        @if($lead->tel_url)
+                            <a class="btn btn-outline-primary btn-sm" href="{{ $lead->tel_url }}">
+                                <i class="bi bi-telephone"></i>
+                            </a>
+                        @endif
+                        @if($lead->source_url)
+                            <a class="btn btn-outline-secondary btn-sm" href="{{ $lead->source_url }}" target="_blank" rel="noopener">
+                                <i class="bi bi-link-45deg"></i>
+                            </a>
+                        @endif
+                        <a class="btn btn-outline-dark btn-sm" href="{{ route('swap-crm.show', $lead) }}">
+                            التفاصيل
+                        </a>
+                    </div>
+
+                    <form class="stage-form" data-lead-id="{{ $lead->id }}" action="{{ route('swap-crm.leads.stage', $lead) }}" method="post">
+                        @csrf
+                        <label class="visually-hidden" for="stage-{{ $lead->id }}">تغيير المرحلة</label>
+                        <select id="stage-{{ $lead->id }}" name="stage" class="stage-select js-stage-select">
+                            @foreach(\App\Models\SwapLead::STAGES as $key => $label)
+                                <option value="{{ $key }}" @selected($lead->stage === $key)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </form>
+                </article>
+            @endforeach
+        </div>
+
+        <div class="mt-3">
+            {{ $leads->links() }}
+        </div>
+    @endif
+
+    @include('swap-crm.partials.add-lead-modal', ['cars' => $cars])
+    @include('swap-crm.partials.import-modal', ['importableRequests' => $importableRequests])
+@endsection
+
+@push('scripts')
+<script>
+document.querySelectorAll('.js-stage-select').forEach((select) => {
+    select.addEventListener('change', async () => {
+        const form = select.closest('form');
+        const stage = select.value;
+        let note = '';
+        let closed_reason = '';
+
+        if (stage === 'closed_lost') {
+            closed_reason = prompt('سبب الإغلاق (اختياري):') || '';
+        } else {
+            note = prompt('ملاحظة الانتقال (اختياري):') || '';
+        }
+
+        try {
+            const data = await window.swapCrm.post(form.action, { stage, note, closed_reason });
+            if (data.outreach_today !== undefined) {
+                const el = document.getElementById('outreachTodayNum');
+                if (el) el.textContent = data.outreach_today;
+            }
+            window.location.reload();
+        } catch (e) {
+            alert(e.message);
+            window.location.reload();
+        }
+    });
+});
+</script>
+@endpush

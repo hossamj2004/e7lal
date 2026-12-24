@@ -1,0 +1,284 @@
+@extends('layouts.swap-crm')
+
+@section('title', $lead->client_name . ' — CRM البدل')
+
+@section('header_actions')
+    <a href="{{ route('swap-crm.index') }}" class="btn btn-crm-ghost btn-sm">
+        <i class="bi bi-arrow-right"></i> اللوحة
+    </a>
+    <button type="button" class="btn btn-crm-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addLeadModal">
+        <i class="bi bi-plus-lg"></i> إضافة ليد
+    </button>
+@endsection
+
+@section('content')
+    <div class="d-flex flex-wrap justify-content-between gap-2 align-items-start mb-3">
+        <div style="min-width:0">
+            <h1 class="h3 fw-bold mb-1">{{ $lead->client_name }}</h1>
+            <div class="meta-line">
+                {{ $lead->phone }} · {{ $lead->source_label }} · {{ $lead->stage_label }}
+            </div>
+        </div>
+        <div class="quick-row">
+            @if($lead->whatsapp_url)
+                <a class="btn btn-success" href="{{ $lead->whatsapp_url }}" target="_blank" rel="noopener">
+                    <i class="bi bi-whatsapp"></i> واتساب
+                </a>
+            @endif
+            @if($lead->tel_url)
+                <a class="btn btn-outline-primary" href="{{ $lead->tel_url }}">
+                    <i class="bi bi-telephone"></i> اتصال
+                </a>
+            @endif
+            @if($lead->source_url)
+                <a class="btn btn-outline-secondary" href="{{ $lead->source_url }}" target="_blank" rel="noopener">
+                    <i class="bi bi-link-45deg"></i> الإعلان
+                </a>
+            @endif
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>تغيير المرحلة بسرعة</h2>
+        <form method="post" action="{{ route('swap-crm.leads.stage', $lead) }}" class="row g-2 align-items-end">
+            @csrf
+            <div class="col-md-4">
+                <label class="form-label">المرحلة</label>
+                <select name="stage" class="form-select" required>
+                    @foreach(\App\Models\SwapLead::STAGES as $key => $label)
+                        <option value="{{ $key }}" @selected($lead->stage === $key)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">ملاحظة الانتقال</label>
+                <input type="text" name="note" class="form-control" placeholder="اختياري">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">سبب الإغلاق</label>
+                <input type="text" name="closed_reason" class="form-control" value="{{ $lead->closed_reason }}" placeholder="عند الإغلاق">
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-crm-primary w-100">حفظ</button>
+            </div>
+        </form>
+        <div class="quick-row mt-3">
+            @foreach(\App\Models\SwapLead::STAGES as $key => $label)
+                <form method="post" action="{{ route('swap-crm.leads.stage', $lead) }}">
+                    @csrf
+                    <input type="hidden" name="stage" value="{{ $key }}">
+                    <button type="submit" class="btn btn-sm {{ $lead->stage === $key ? 'btn-primary' : 'btn-outline-secondary' }}">
+                        {{ $label }}
+                    </button>
+                </form>
+            @endforeach
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="panel">
+                <h2>بيانات الليد</h2>
+                <form method="post" action="{{ route('swap-crm.leads.update', $lead) }}">
+                    @csrf
+                    @method('PUT')
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">اسم العميل</label>
+                            <input type="text" name="client_name" class="form-control" required value="{{ old('client_name', $lead->client_name) }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">رقم الهاتف</label>
+                            <input type="text" name="phone" class="form-control" required value="{{ old('phone', $lead->phone) }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">المصدر</label>
+                            <select name="source" class="form-select" required>
+                                @foreach(\App\Models\SwapLead::SOURCES as $key => $label)
+                                    <option value="{{ $key }}" @selected(old('source', $lead->source) === $key)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">لينك المصدر</label>
+                            <input type="url" name="source_url" class="form-control" value="{{ old('source_url', $lead->source_url) }}">
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">عربية العميل</label>
+                            <input type="text" name="car_title" class="form-control" required value="{{ old('car_title', $lead->car_title) }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">السعر</label>
+                            <input type="number" name="asking_price" class="form-control" min="0" step="1" value="{{ old('asking_price', $lead->asking_price) }}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">مواصفات / حالة</label>
+                            <textarea name="car_specs" class="form-control" rows="2">{{ old('car_specs', $lead->car_specs) }}</textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">نوع البدل</label>
+                            <select name="swap_type" class="form-select" required>
+                                @foreach(\App\Models\SwapLead::SWAP_TYPES as $key => $label)
+                                    <option value="{{ $key }}" @selected(old('swap_type', $lead->swap_type) === $key)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">عربية من المخزون</label>
+                            <select name="target_car_id" class="form-select">
+                                <option value="">— لا يوجد —</option>
+                                @foreach($cars as $car)
+                                    <option value="{{ $car->id }}" @selected(old('target_car_id', $lead->target_car_id) == $car->id)>
+                                        {{ $car->full_name }} — {{ $car->formatted_price }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">العربية المطلوبة</label>
+                            <input type="text" name="wanted_car" class="form-control" value="{{ old('wanted_car', $lead->wanted_car) }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">موعد المعاينة</label>
+                            <input type="datetime-local" name="meeting_at" class="form-control"
+                                   value="{{ old('meeting_at', optional($lead->meeting_at)->format('Y-m-d\\TH:i')) }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">مكان المعاينة</label>
+                            <input type="text" name="meeting_location" class="form-control" value="{{ old('meeting_location', $lead->meeting_location) }}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">ملاحظات</label>
+                            <textarea name="notes" class="form-control" rows="2">{{ old('notes', $lead->notes) }}</textarea>
+                        </div>
+                        @if($lead->closed_reason)
+                            <div class="col-12">
+                                <label class="form-label">سبب الإغلاق</label>
+                                <input type="text" name="closed_reason" class="form-control" value="{{ old('closed_reason', $lead->closed_reason) }}">
+                            </div>
+                        @else
+                            <input type="hidden" name="closed_reason" value="">
+                        @endif
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-crm-primary">حفظ التعديلات</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="panel">
+                <h2>المحادثة</h2>
+                <div class="chat-thread mb-3">
+                    @forelse($lead->messages as $message)
+                        <div class="chat-bubble {{ $message->direction }}">
+                            <div class="chat-meta">
+                                {{ $message->direction_label }}
+                                @if($message->sender_label) · {{ $message->sender_label }} @endif
+                                · {{ optional($message->sent_at)->format('Y-m-d H:i') }}
+                                @if($message->from_paste) · لصق @endif
+                            </div>
+                            {{ $message->body }}
+                        </div>
+                    @empty
+                        <div class="text-muted text-center py-3">مفيش رسائل لسه</div>
+                    @endforelse
+                </div>
+
+                <form method="post" action="{{ route('swap-crm.leads.messages.store', $lead) }}" class="row g-2 mb-3">
+                    @csrf
+                    <div class="col-md-3">
+                        <select name="direction" class="form-select" required>
+                            @foreach(\App\Models\SwapLeadMessage::DIRECTIONS as $key => $label)
+                                <option value="{{ $key }}">{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-9">
+                        <textarea name="body" class="form-control" rows="2" required placeholder="اكتب رسالة..."></textarea>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-sm btn-outline-primary">إضافة رسالة</button>
+                    </div>
+                </form>
+
+                <form method="post" action="{{ route('swap-crm.leads.chat-paste', $lead) }}">
+                    @csrf
+                    <label class="form-label">لصق محادثة واتساب كاملة</label>
+                    <textarea name="transcript" class="form-control" rows="5" required placeholder="الصق تصدير واتساب أو أي محادثة هنا..."></textarea>
+                    <button type="submit" class="btn btn-sm btn-crm-primary mt-2">حفظ المحادثة</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="panel">
+                <h2>المتابعات</h2>
+                @forelse($lead->followUps as $followUp)
+                    <div class="follow-up-item {{ $followUp->status_class }}">
+                        <div class="d-flex justify-content-between gap-2 align-items-start">
+                            <div style="min-width:0">
+                                <strong>{{ $followUp->due_at->format('Y-m-d H:i') }}</strong>
+                                @if($followUp->isOverdue()) <span class="badge text-bg-danger">متأخر</span> @endif
+                                @if($followUp->isDueToday()) <span class="badge text-bg-warning">اليوم</span> @endif
+                                @if($followUp->isCompleted()) <span class="badge text-bg-success">تم</span> @endif
+                                <div class="meta-line">{{ $followUp->note ?: '—' }}</div>
+                            </div>
+                            @unless($followUp->isCompleted())
+                                <form method="post" action="{{ route('swap-crm.follow-ups.complete', $followUp) }}">
+                                    @csrf
+                                    <button class="btn btn-sm btn-outline-success" type="submit">تم</button>
+                                </form>
+                            @endunless
+                        </div>
+                    </div>
+                @empty
+                    <div class="text-muted mb-2">مفيش متابعات</div>
+                @endforelse
+
+                <form method="post" action="{{ route('swap-crm.leads.follow-ups.store', $lead) }}" class="row g-2 mt-2">
+                    @csrf
+                    <div class="col-md-6">
+                        <input type="datetime-local" name="due_at" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <input type="text" name="note" class="form-control" placeholder="ملاحظة المتابعة">
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-sm btn-outline-primary">إضافة متابعة</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="panel">
+                <h2>سجل المراحل</h2>
+                @forelse($lead->history as $item)
+                    <div class="timeline-item">
+                        <div class="fw-bold">
+                            @if($item->from_stage_label)
+                                من {{ $item->from_stage_label }} إلى {{ $item->to_stage_label }}
+                            @else
+                                {{ $item->to_stage_label }}
+                            @endif
+                        </div>
+                        @if($item->note)
+                            <div class="meta-line">{{ $item->note }}</div>
+                        @endif
+                        <div class="meta-line">{{ $item->created_at->format('Y-m-d H:i') }}</div>
+                    </div>
+                @empty
+                    <div class="text-muted">مفيش سجل بعد</div>
+                @endforelse
+            </div>
+
+            @if($lead->exchangeRequest)
+                <div class="panel">
+                    <h2>طلب الموقع</h2>
+                    <div class="meta-line">طلب تبديل #{{ $lead->exchange_request_id }}</div>
+                    <div class="meta-line">{{ $lead->exchangeRequest->car_model }} · {{ $lead->exchangeRequest->phone }}</div>
+                </div>
+            @endif
+        </div>
+    </div>
+
+    @include('swap-crm.partials.add-lead-modal', ['cars' => $cars])
+@endsection
