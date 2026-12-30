@@ -12,11 +12,20 @@
 @endsection
 
 @section('content')
+    @php($resolved = $lead->resolvedAction())
     <div class="d-flex flex-wrap justify-content-between gap-2 align-items-start mb-3">
         <div style="min-width:0">
             <h1 class="h3 fw-bold mb-1">{{ $lead->client_name }}</h1>
             <div class="meta-line">
                 {{ $lead->phone }} · {{ $lead->source_label }} · {{ $lead->stage_label }}
+            </div>
+            <div class="action-row mt-2">
+                @include('swap-crm.partials.lead-action-badges', ['lead' => $lead, 'resolved' => $resolved, 'size' => 'lg'])
+                @if(($resolved['source'] ?? '') === 'manual')
+                    <span class="badge text-bg-light border">يدوي</span>
+                @else
+                    <span class="badge text-bg-light border">تلقائي</span>
+                @endif
             </div>
             <div class="meta-line" style="overflow-wrap:anywhere">
                 <i class="bi bi-geo-alt"></i>
@@ -30,15 +39,23 @@
             </div>
         </div>
         <div class="quick-row">
+            @if($lead->tel_url)
+                <a class="btn btn-outline-primary" href="{{ $lead->tel_url }}">
+                    <i class="bi bi-telephone"></i> اتصال
+                </a>
+            @endif
             @if($lead->whatsapp_url)
                 <a class="btn btn-success" href="{{ $lead->whatsapp_url }}" target="_blank" rel="noopener">
                     <i class="bi bi-whatsapp"></i> واتساب
                 </a>
             @endif
-            @if($lead->tel_url)
-                <a class="btn btn-outline-primary" href="{{ $lead->tel_url }}">
-                    <i class="bi bi-telephone"></i> اتصال
-                </a>
+            @if($resolved['is_human'] ?? false)
+                <form method="post" action="{{ route('swap-crm.leads.next-action.complete', $lead) }}">
+                    @csrf
+                    <button type="submit" class="btn btn-crm-done">
+                        <i class="bi bi-check2"></i> تم الإجراء
+                    </button>
+                </form>
             @endif
             @if($lead->source_url)
                 <a class="btn btn-outline-secondary" href="{{ $lead->source_url }}" target="_blank" rel="noopener">
@@ -46,6 +63,79 @@
                 </a>
             @endif
         </div>
+    </div>
+
+    <div class="panel next-action-panel">
+        <h2>الإجراء المطلوب</h2>
+        <p class="next-action-hero">{{ $resolved['label'] }}</p>
+        <div class="meta-line mb-3">
+            الأولوية: <strong>{{ $resolved['priority_label'] }}</strong>
+            @if(!empty($resolved['due_at']))
+                · معاد:
+                {{ \Illuminate\Support\Carbon::parse($resolved['due_at'])->timezone('Africa/Cairo')->format('Y-m-d H:i') }}
+            @endif
+        </div>
+
+        <form method="post" action="{{ route('swap-crm.leads.next-action.update', $lead) }}" class="row g-2 align-items-end">
+            @csrf
+            <div class="col-md-4">
+                <label class="form-label" for="next_action_override">تعديل الإجراء (يدوي)</label>
+                <select name="next_action_override" id="next_action_override" class="form-select">
+                    <option value="">— تلقائي حسب المرحلة والمحادثة —</option>
+                    @foreach(\App\Support\SwapLeadActionResolver::ACTIONS as $key => $label)
+                        <option value="{{ $key }}" @selected(old('next_action_override', $lead->next_action_override) === $key)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="priority_override">تعديل الأولوية</label>
+                <select name="priority_override" id="priority_override" class="form-select">
+                    <option value="">— تلقائي —</option>
+                    @foreach(\App\Support\SwapLeadActionResolver::PRIORITIES as $key => $label)
+                        <option value="{{ $key }}" @selected(old('priority_override', $lead->priority_override) === $key)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="next_action_due_at">ميعاد الإجراء</label>
+                <input type="datetime-local" name="next_action_due_at" id="next_action_due_at" class="form-control"
+                       value="{{ old('next_action_due_at', optional($lead->next_action_due_at)->format('Y-m-d\\TH:i')) }}">
+            </div>
+            <div class="col-md-2 d-grid gap-2">
+                <button type="submit" class="btn btn-crm-primary">حفظ</button>
+            </div>
+        </form>
+
+        <form method="post" action="{{ route('swap-crm.leads.next-action.update', $lead) }}" class="mt-2">
+            @csrf
+            <input type="hidden" name="clear_overrides" value="1">
+            <button type="submit" class="btn btn-sm btn-link">ارجع للتلقائي</button>
+        </form>
+
+        @if($resolved['is_human'] ?? false)
+            <hr>
+            <form method="post" action="{{ route('swap-crm.leads.next-action.complete', $lead) }}" class="row g-2 align-items-end">
+                @csrf
+                <div class="col-md-5">
+                    <label class="form-label" for="complete_next_action">بعد ما تخلّص — الإجراء التالي</label>
+                    <select name="next_action" id="complete_next_action" class="form-select">
+                        <option value="">مستني رد العميل (افتراضي)</option>
+                        @foreach(\App\Support\SwapLeadActionResolver::suggestedFollowUps($resolved['action']) as $key => $label)
+                            <option value="{{ $key }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label" for="complete_note">ملاحظة (اختياري)</label>
+                    <input type="text" name="note" id="complete_note" class="form-control" maxlength="2000" placeholder="اتكلمنا واتفقنا على…">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-crm-done w-100">
+                        <i class="bi bi-check2"></i> تم
+                    </button>
+                </div>
+            </form>
+        @endif
     </div>
 
     <div class="panel">

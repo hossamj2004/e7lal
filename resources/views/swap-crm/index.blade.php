@@ -58,91 +58,34 @@
             </button>
         </div>
     @else
-        <div class="lead-grid">
-            @foreach($leads as $lead)
-                @php
-                    $cardClass = '';
-                    if ($lead->openFollowUps->contains(fn ($f) => $f->isOverdue())) {
-                        $cardClass = 'overdue';
-                    } elseif ($lead->openFollowUps->contains(fn ($f) => $f->isDueToday())) {
-                        $cardClass = 'due-today';
-                    }
-                @endphp
-                <article class="lead-card {{ $cardClass }}">
-                    <div class="d-flex justify-content-between gap-2 align-items-start">
-                        <div style="min-width:0">
-                            <h3>
-                                <a href="{{ route('swap-crm.show', $lead) }}" class="text-decoration-none text-dark">
-                                    {{ $lead->client_name }}
-                                </a>
-                            </h3>
-                            <div class="meta-line">{{ $lead->phone }} · {{ $lead->source_label }}</div>
-                        </div>
-                        <span class="badge text-bg-light border">{{ $lead->stage_label }}</span>
-                    </div>
+        @if($actionNeededLeads->isNotEmpty())
+            <section class="today-actions" aria-labelledby="today-actions-heading">
+                <div class="today-actions__head">
+                    <h2 id="today-actions-heading">المطلوب منك النهارده</h2>
+                    <span class="today-actions__count">{{ $actionNeededLeads->count() }}</span>
+                </div>
+                <p class="today-actions__hint">مرتّبين حسب الأولوية ثم الأقدم — اضغط اتصال أو واتساب مباشرة.</p>
+                <div class="lead-grid">
+                    @foreach($actionNeededLeads as $lead)
+                        @include('swap-crm.partials.lead-card', ['lead' => $lead])
+                    @endforeach
+                </div>
+            </section>
+        @endif
 
-                    <div class="meta-line">
-                        <strong>{{ $lead->car_title }}</strong>
-                        · {{ $lead->formatted_asking_price }}
-                    </div>
-
-                    <div class="meta-line" style="overflow-wrap:anywhere">
-                        <i class="bi bi-geo-alt"></i>
-                        مكان العميل:
-                        @if(filled($lead->city))
-                            <strong>{{ $lead->city }}</strong>
-                        @else
-                            <span class="text-muted">غير معروف</span>
-                        @endif
-                        @if(filled($lead->location_details))
-                            · @if(preg_match('~^https?://~i', trim($lead->location_details)) && filter_var(trim($lead->location_details), FILTER_VALIDATE_URL))
-                                <a href="{{ trim($lead->location_details) }}" target="_blank" rel="noopener noreferrer">الخريطة</a>
-                              @else
-                                {{ \Illuminate\Support\Str::limit($lead->location_details, 100) }}
-                              @endif
-                        @endif
-                    </div>
-
-                    @if($lead->wanted_car || $lead->targetCar)
-                        <div class="meta-line">
-                            عايز:
-                            {{ $lead->wanted_car ?: ($lead->targetCar?->full_name) }}
-                        </div>
-                    @endif
-
-                    <div class="quick-row">
-                        @if($lead->whatsapp_url)
-                            <a class="btn btn-success btn-sm" href="{{ $lead->whatsapp_url }}" target="_blank" rel="noopener">
-                                <i class="bi bi-whatsapp"></i>
-                            </a>
-                        @endif
-                        @if($lead->tel_url)
-                            <a class="btn btn-outline-primary btn-sm" href="{{ $lead->tel_url }}">
-                                <i class="bi bi-telephone"></i>
-                            </a>
-                        @endif
-                        @if($lead->source_url)
-                            <a class="btn btn-outline-secondary btn-sm" href="{{ $lead->source_url }}" target="_blank" rel="noopener">
-                                <i class="bi bi-link-45deg"></i>
-                            </a>
-                        @endif
-                        <a class="btn btn-outline-dark btn-sm" href="{{ route('swap-crm.show', $lead) }}">
-                            التفاصيل
-                        </a>
-                    </div>
-
-                    <form class="stage-form" data-lead-id="{{ $lead->id }}" action="{{ route('swap-crm.leads.stage', $lead) }}" method="post">
-                        @csrf
-                        <label class="visually-hidden" for="stage-{{ $lead->id }}">تغيير المرحلة</label>
-                        <select id="stage-{{ $lead->id }}" name="stage" class="stage-select js-stage-select">
-                            @foreach(\App\Models\SwapLead::STAGES as $key => $label)
-                                <option value="{{ $key }}" @selected($lead->stage === $key)>{{ $label }}</option>
-                            @endforeach
-                        </select>
-                    </form>
-                </article>
-            @endforeach
-        </div>
+        @if($waitingLeads->isNotEmpty())
+            <details class="waiting-section {{ $actionNeededLeads->isEmpty() ? 'waiting-section--open' : '' }}" @if($actionNeededLeads->isEmpty()) open @endif>
+                <summary>
+                    <span>مستني البوت / مقفول</span>
+                    <span class="waiting-section__count">{{ $waitingLeads->count() }}</span>
+                </summary>
+                <div class="lead-grid mt-3">
+                    @foreach($waitingLeads as $lead)
+                        @include('swap-crm.partials.lead-card', ['lead' => $lead])
+                    @endforeach
+                </div>
+            </details>
+        @endif
 
         <div class="mt-3">
             {{ $leads->links() }}

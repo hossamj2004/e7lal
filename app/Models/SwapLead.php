@@ -4,10 +4,12 @@ namespace App\Models;
 
 use App\Support\EgyptianPhone;
 use App\Support\LeadLocationExtractor;
+use App\Support\SwapLeadActionResolver;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 
 class SwapLead extends Model
@@ -66,6 +68,10 @@ class SwapLead extends Model
         'location_details',
         'closed_reason',
         'notes',
+        'next_action_override',
+        'next_action_due_at',
+        'priority_override',
+        'next_action_completed_at',
         'exchange_request_id',
     ];
 
@@ -73,6 +79,8 @@ class SwapLead extends Model
         'asking_price' => 'decimal:2',
         'stage_entered_at' => 'datetime',
         'meeting_at' => 'datetime',
+        'next_action_due_at' => 'datetime',
+        'next_action_completed_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -117,6 +125,11 @@ class SwapLead extends Model
     public function messages(): HasMany
     {
         return $this->hasMany(SwapLeadMessage::class)->orderBy('sent_at')->orderBy('id');
+    }
+
+    public function latestMessage(): HasOne
+    {
+        return $this->hasOne(SwapLeadMessage::class)->latestOfMany(['sent_at', 'id']);
     }
 
     public function history(): HasMany
@@ -166,6 +179,152 @@ class SwapLead extends Model
         return $this->asking_price !== null
             ? number_format((float) $this->asking_price, 0) . ' جنيه'
             : 'غير محدد';
+    }
+
+    /** @var array<string, mixed>|null */
+    protected ?array $resolvedActionCache = null;
+
+    /**
+     * Resolved next action for Hossam (manual override or auto-derived).
+     *
+     * @return array{action: string, priority: string, due_at: mixed, source: string, label: string, priority_label: string, is_human: bool}
+     */
+    public function resolvedAction(?SwapLeadActionResolver $resolver = null): array
+    {
+        if ($this->resolvedActionCache !== null && $resolver === null) {
+            return $this->resolvedActionCache;
+        }
+
+        $useCache = $resolver === null;
+        $resolver ??= app(SwapLeadActionResolver::class);
+        $resolved = $resolver->resolve($this);
+
+        if ($useCache) {
+            $this->resolvedActionCache = $resolved;
+        }
+
+        return $resolved;
+    }
+
+    public function forgetResolvedActionCache(): void
+    {
+        $this->resolvedActionCache = null;
+    }
+
+    public function getNextActionAttribute(): string
+    {
+        return $this->resolvedAction()['action'];
+    }
+
+    public function getNextActionLabelAttribute(): string
+    {
+        return $this->resolvedAction()['label'];
+    }
+
+    public function getActionPriorityAttribute(): string
+    {
+        return $this->resolvedAction()['priority'];
+    }
+
+    public function getActionPriorityLabelAttribute(): string
+    {
+        return $this->resolvedAction()['priority_label'];
+    }
+
+    public function needsHumanAction(): bool
+    {
+        return (bool) $this->resolvedAction()['is_human'];
+    }
+
+    /**
+     * Set or clear manual next-action / priority overrides.
+     */
+    public function setActionOverrides(
+        ?string $nextAction,
+        ?string $priority = null,
+        $dueAt = null,
+        bool $clearDueAt = false
+    ): self {
+        $payload = [];
+
+        if ($nextAction === null || $nextAction === '') {
+            $payload['next_action_override'] = null;
+        } elseif (array_key_exists($nextAction, SwapLeadActionResolver::ACTIONS)) {
+            $payload['next_action_override'] = $nextAction;
+        } else {
+            throw new \InvalidArgumentException('إجراء غير صحيح');
+        }
+
+        if ($priority === null || $priority === '') {
+            $payload['priority_override'] = null;
+        } elseif (array_key_exists($priority, SwapLeadActionResolver::PRIORITIES)) {
+            $payload['priority_override'] = $priority;
+        } else {
+            throw new \InvalidArgumentException('أولوية غير صحيحة');
+        }
+
+        if ($clearDueAt) {
+            $payload['next_action_due_at'] = null;
+        } elseif ($dueAt !== null) {
+            $payload['next_action_due_at'] = $dueAt;
+        }
+
+        $this->update($payload);
+
+        return $this->fresh();
+    }
+
+    /**
+     * Mark current action done, log history, and optionally set the next override.
+     */
+    public function completeCurrentAction(?string $nextAction = null, ?string $note = null): self
+    {
+        return DB::transaction(function () use ($nextAction, $note) {
+            $resolved = $this->resolvedAction();
+            $completed = $resolved['action'];
+            $label = $resolved['label'];
+
+            $historyNote = 'تم: ' . $label;
+            if (filled($note)) {
+                $historyNote .= ' — ' . $note;
+            }
+
+            $this->history()->create([
+                'from_stage' => $this->stage,
+                'to_stage' => $this->stage,
+                'note' => $historyNote,
+            ]);
+
+            $payload = [
+                'next_action_completed_at' => now(),
+            ];
+
+            if ($nextAction !== null && $nextAction !== '') {
+                if (!array_key_exists($nextAction, SwapLeadActionResolver::ACTIONS)) {
+                    throw new \InvalidArgumentException('إجراء غير صحيح');
+                }
+                $payload['next_action_override'] = $nextAction;
+                // Clear priority override so urgency re-derives for the new action,
+                // unless the next action is passive.
+                if (SwapLeadActionResolver::isHumanAction($nextAction)) {
+                    $payload['priority_override'] = null;
+                } else {
+                    $payload['priority_override'] = SwapLeadActionResolver::PRIORITY_NORMAL;
+                }
+            } else {
+                // Default: after a human action, wait on client/bot unless closed.
+                $payload['next_action_override'] = $completed === SwapLeadActionResolver::ACTION_CLOSED
+                    ? SwapLeadActionResolver::ACTION_CLOSED
+                    : SwapLeadActionResolver::ACTION_WAITING_CLIENT;
+                $payload['priority_override'] = SwapLeadActionResolver::PRIORITY_NORMAL;
+            }
+
+            $payload['next_action_due_at'] = null;
+
+            $this->update($payload);
+
+            return $this->fresh();
+        });
     }
 
     public function hasOverdueFollowUp(): bool

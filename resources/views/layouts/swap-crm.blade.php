@@ -229,11 +229,189 @@
             background: linear-gradient(180deg, var(--warning-soft), #fff);
         }
 
+        .lead-card.action-urgent {
+            border-color: #d64545;
+            background: linear-gradient(180deg, #fff1f0, #fff);
+            box-shadow: 0 8px 24px rgba(214, 69, 69, 0.08);
+        }
+
+        .lead-card.action-important {
+            border-color: #d4a017;
+            background: linear-gradient(180deg, #fff8e8, #fff);
+        }
+
         .lead-card h3 {
             font-size: 1.05rem;
             margin: 0;
             font-weight: 800;
             overflow-wrap: anywhere;
+        }
+
+        .today-actions {
+            margin-bottom: 22px;
+        }
+
+        .today-actions__head {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+
+        .today-actions__head h2 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 800;
+        }
+
+        .today-actions__count,
+        .waiting-section__count {
+            display: inline-flex;
+            min-width: 1.6rem;
+            justify-content: center;
+            background: var(--primary-color);
+            color: #fff;
+            border-radius: 999px;
+            padding: 2px 8px;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .today-actions__hint {
+            color: #5b6b7c;
+            font-size: 0.9rem;
+            margin-bottom: 12px;
+        }
+
+        .waiting-section {
+            background: #fff;
+            border: 1px dashed rgba(26, 95, 122, 0.22);
+            border-radius: 16px;
+            padding: 12px 14px;
+            margin-top: 8px;
+        }
+
+        .waiting-section summary {
+            cursor: pointer;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            list-style: none;
+        }
+
+        .waiting-section summary::-webkit-details-marker { display: none; }
+
+        .waiting-section__count {
+            background: #6a7a8a;
+        }
+
+        .action-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .action-badge {
+            display: inline-flex;
+            align-items: center;
+            max-width: 100%;
+            background: #e8f3f6;
+            color: var(--primary-color);
+            border: 1px solid rgba(26, 95, 122, 0.18);
+            border-radius: 10px;
+            padding: 5px 10px;
+            font-weight: 800;
+            font-size: 0.88rem;
+            line-height: 1.3;
+            overflow-wrap: anywhere;
+        }
+
+        .action-badge--lg {
+            font-size: 1.02rem;
+            padding: 7px 12px;
+        }
+
+        .action-badge--call_client,
+        .action-badge--schedule_inspection,
+        .action-badge--inspect_their_car,
+        .action-badge--meet_at_tagamoa,
+        .action-badge--finalize_deal,
+        .action-badge--send_other_car {
+            background: #dff5ef;
+            color: #0b5c52;
+            border-color: rgba(21, 152, 149, 0.35);
+        }
+
+        .action-badge--waiting_client {
+            background: #f1f3f5;
+            color: #526274;
+            border-color: rgba(82, 98, 116, 0.2);
+        }
+
+        .action-badge--closed {
+            background: #eceff1;
+            color: #6a7a8a;
+            border-color: rgba(106, 122, 138, 0.25);
+        }
+
+        .priority-badge {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 999px;
+            padding: 3px 10px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            border: 1px solid transparent;
+        }
+
+        .priority-badge--urgent {
+            background: #ffe3e0;
+            color: #a12828;
+            border-color: #f0b0aa;
+        }
+
+        .priority-badge--important {
+            background: #fff0cc;
+            color: #8a6200;
+            border-color: #e6c86a;
+        }
+
+        .priority-badge--normal {
+            background: #eef2f5;
+            color: #526274;
+            border-color: #d5dde5;
+        }
+
+        .last-msg-snippet {
+            background: #f4f8fa;
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: 0.84rem;
+            color: #3d4f60;
+            overflow-wrap: anywhere;
+            line-height: 1.4;
+        }
+
+        .btn-crm-done {
+            background: #1f8f6e;
+            border: none;
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .btn-crm-done:hover {
+            background: #187557;
+            color: #fff;
+        }
+
+        .next-action-panel .next-action-hero {
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: var(--dark-color);
+            margin: 0 0 6px;
+            line-height: 1.35;
         }
 
         .meta-line {
@@ -441,6 +619,9 @@
             .crm-brand { font-size: 1.05rem; }
             .outreach-pill { font-size: 0.82rem; padding: 7px 10px; }
             .lead-grid { grid-template-columns: 1fr; }
+            .next-action-panel .next-action-hero { font-size: 1.25rem; }
+            .action-badge--lg { font-size: 0.98rem; }
+            .today-actions__head h2 { font-size: 1.12rem; }
         }
     </style>
     @stack('styles')

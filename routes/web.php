@@ -196,6 +196,8 @@ if ($swapCrmSecret !== '') {
             Route::post('/leads/{lead}/chat-paste', [SwapCrmController::class, 'pasteChat'])->name('leads.chat-paste');
             Route::post('/leads/{lead}/follow-ups', [SwapCrmController::class, 'storeFollowUp'])->name('leads.follow-ups.store');
             Route::post('/follow-ups/{followUp}/complete', [SwapCrmController::class, 'completeFollowUp'])->name('follow-ups.complete');
+            Route::post('/leads/{lead}/next-action', [SwapCrmController::class, 'updateNextAction'])->name('leads.next-action.update');
+            Route::post('/leads/{lead}/next-action/complete', [SwapCrmController::class, 'completeNextAction'])->name('leads.next-action.complete');
             Route::post('/import/exchange-requests/{exchangeRequest}', [SwapCrmController::class, 'importExchangeRequest'])
                 ->name('import.exchange-request');
 

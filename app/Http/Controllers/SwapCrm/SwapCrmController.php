@@ -10,8 +10,10 @@ use App\Models\SwapLeadFollowUp;
 use App\Models\SwapLeadMessage;
 use App\Support\EgyptianPhone;
 use App\Support\LeadLocationExtractor;
+use App\Support\SwapLeadActionResolver;
 use App\Support\WhatsAppChatParser;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -30,7 +32,7 @@ class SwapCrmController extends Controller
         }
 
         $query = SwapLead::query()
-            ->with(['targetCar', 'openFollowUps'])
+            ->with(['targetCar', 'openFollowUps', 'latestMessage'])
             ->withCount(['messages', 'openFollowUps']);
 
         if ($stage !== 'all') {
@@ -55,6 +57,8 @@ class SwapCrmController extends Controller
             ->paginate(24)
             ->withQueryString();
 
+        [$actionNeededLeads, $waitingLeads] = $this->partitionLeadsByAction($leads->getCollection());
+
         $stageCounts = SwapLead::stageCounts($search !== '' ? $search : null, $city);
         $outreachToday = SwapLead::todaysOutreachCount();
         $outreachCap = (int) config('swap_crm.daily_outreach_cap', 30);
@@ -63,6 +67,8 @@ class SwapCrmController extends Controller
 
         return view('swap-crm.index', compact(
             'leads',
+            'actionNeededLeads',
+            'waitingLeads',
             'stage',
             'search',
             'city',
@@ -264,6 +270,106 @@ class SwapCrmController extends Controller
         }
 
         return back()->with('success', 'تم إنهاء المتابعة');
+    }
+
+    public function updateNextAction(Request $request, SwapLead $lead)
+    {
+        $validated = $request->validate([
+            'next_action_override' => ['nullable', 'string', Rule::in(array_keys(SwapLeadActionResolver::ACTIONS))],
+            'priority_override' => ['nullable', 'string', Rule::in(array_keys(SwapLeadActionResolver::PRIORITIES))],
+            'next_action_due_at' => ['nullable', 'date'],
+            'clear_overrides' => ['nullable', 'boolean'],
+        ]);
+
+        if (!empty($validated['clear_overrides'])) {
+            $lead->setActionOverrides(null, null, null, clearDueAt: true);
+        } else {
+            $clearDue = $request->boolean('clear_due_at');
+            $lead->setActionOverrides(
+                $validated['next_action_override'] ?? null,
+                $validated['priority_override'] ?? null,
+                $validated['next_action_due_at'] ?? null,
+                clearDueAt: $clearDue && blank($validated['next_action_due_at'] ?? null)
+            );
+        }
+
+        $lead->forgetResolvedActionCache();
+        $resolved = $lead->fresh()->resolvedAction();
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'تم تحديث الإجراء المطلوب',
+                'action' => $resolved['action'],
+                'action_label' => $resolved['label'],
+                'priority' => $resolved['priority'],
+                'priority_label' => $resolved['priority_label'],
+            ]);
+        }
+
+        return back()->with('success', 'تم تحديث الإجراء المطلوب');
+    }
+
+    public function completeNextAction(Request $request, SwapLead $lead)
+    {
+        $validated = $request->validate([
+            'next_action' => ['nullable', 'string', Rule::in(array_keys(SwapLeadActionResolver::ACTIONS))],
+            'note' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $lead->completeCurrentAction(
+            $validated['next_action'] ?? null,
+            $validated['note'] ?? null
+        );
+
+        $lead->forgetResolvedActionCache();
+        $resolved = $lead->fresh()->resolvedAction();
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'تم تسجيل إنجاز الإجراء',
+                'action' => $resolved['action'],
+                'action_label' => $resolved['label'],
+                'priority' => $resolved['priority'],
+                'priority_label' => $resolved['priority_label'],
+            ]);
+        }
+
+        return back()->with('success', 'تم — الإجراء اتسجّل والتالي اتظبط');
+    }
+
+    /**
+     * Split page leads into "needs Hossam" vs waiting/closed, sorted by priority then age.
+     *
+     * @return array{0: Collection<int, SwapLead>, 1: Collection<int, SwapLead>}
+     */
+    protected function partitionLeadsByAction(Collection $leads): array
+    {
+        $decorate = function (SwapLead $lead) {
+            $resolved = $lead->resolvedAction();
+            $lead->setAttribute('_resolved_action', $resolved);
+            $due = $resolved['due_at'] ?? $lead->stage_entered_at;
+            $lead->setAttribute('_action_sort_priority', SwapLeadActionResolver::sortKey($resolved['priority']));
+            $lead->setAttribute('_action_sort_age', $due?->getTimestamp() ?? 0);
+
+            return $lead;
+        };
+
+        $sorted = $leads->map($decorate)->sort(function (SwapLead $a, SwapLead $b) {
+            $p = $a->getAttribute('_action_sort_priority') <=> $b->getAttribute('_action_sort_priority');
+            if ($p !== 0) {
+                return $p;
+            }
+
+            // Older due / stage age first within same priority.
+            return $a->getAttribute('_action_sort_age') <=> $b->getAttribute('_action_sort_age');
+        })->values();
+
+        $needed = $sorted->filter(fn (SwapLead $lead) => ($lead->getAttribute('_resolved_action')['is_human'] ?? false))->values();
+        $waiting = $sorted->reject(fn (SwapLead $lead) => ($lead->getAttribute('_resolved_action')['is_human'] ?? false))->values();
+
+        return [$needed, $waiting];
     }
 
     public function importExchangeRequest(Request $request, ExchangeRequest $exchangeRequest)
