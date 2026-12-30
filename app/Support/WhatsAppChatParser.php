@@ -135,7 +135,7 @@ class WhatsAppChatParser
         $senderLower = mb_strtolower(trim($sender));
         $clientLower = $clientName ? mb_strtolower(trim($clientName)) : null;
 
-        $ownerHints = ['hossam', 'حسام', 'e7lal', 'احلال', 'you', 'أنت', 'انت'];
+        $ownerHints = ['hossam', 'حسام', 'e7lal', 'احلال', 'grok bot', 'you', 'أنت', 'انت'];
 
         foreach ($ownerHints as $hint) {
             if (str_contains($senderLower, $hint)) {

@@ -198,14 +198,26 @@
                 <h2>المحادثة</h2>
                 <div class="chat-thread mb-3">
                     @forelse($lead->messages as $message)
-                        <div class="chat-bubble {{ $message->direction }}">
-                            <div class="chat-meta">
-                                {{ $message->direction_label }}
-                                @if($message->sender_label) · {{ $message->sender_label }} @endif
-                                · {{ optional($message->sent_at)->format('Y-m-d H:i') }}
-                                @if($message->from_paste) · لصق @endif
+                        @php($chatDir = $message->normalized_direction)
+                        <div class="chat-row chat-row--{{ $chatDir }}">
+                            <div class="chat-bubble chat-bubble--{{ $chatDir }}">
+                                <div class="chat-body">{{ $message->body }}</div>
+                                <div class="chat-meta">
+                                    <span class="chat-meta-role">{{ $message->direction_label }}</span>
+                                    @if(filled($message->sender_label) && $message->sender_label !== $message->direction_label)
+                                        <span class="chat-meta-sep">·</span>
+                                        <span class="chat-meta-sender">{{ $message->sender_label }}</span>
+                                    @endif
+                                    @if($message->formatted_sent_at)
+                                        <span class="chat-meta-sep">·</span>
+                                        <time class="chat-meta-time" datetime="{{ optional($message->sent_at)->toIso8601String() }}">{{ $message->formatted_sent_at }}</time>
+                                    @endif
+                                    @if($message->from_paste)
+                                        <span class="chat-meta-sep">·</span>
+                                        <span class="chat-meta-paste">لصق</span>
+                                    @endif
+                                </div>
                             </div>
-                            {{ $message->body }}
                         </div>
                     @empty
                         <div class="text-muted text-center py-3">مفيش رسائل لسه</div>
