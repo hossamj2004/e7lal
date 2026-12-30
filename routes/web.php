@@ -20,6 +20,7 @@ use App\Http\Controllers\CarInspectionShareController;
 use App\Http\Controllers\TaskBoardController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\SwapCrm\ContactMessageController;
 use App\Http\Controllers\SwapCrm\SwapCrmController;
 use App\Http\Middleware\SwapCrmNoIndex;
 use App\Models\Car;
@@ -197,6 +198,13 @@ if ($swapCrmSecret !== '') {
             Route::post('/follow-ups/{followUp}/complete', [SwapCrmController::class, 'completeFollowUp'])->name('follow-ups.complete');
             Route::post('/import/exchange-requests/{exchangeRequest}', [SwapCrmController::class, 'importExchangeRequest'])
                 ->name('import.exchange-request');
+
+            Route::get('/contact-messages', [ContactMessageController::class, 'index'])
+                ->name('contact-messages.index');
+            Route::post('/contact-messages/{contactMessage}/read', [ContactMessageController::class, 'markRead'])
+                ->name('contact-messages.read');
+            Route::post('/contact-messages/{contactMessage}/unread', [ContactMessageController::class, 'markUnread'])
+                ->name('contact-messages.unread');
         });
 }
 
