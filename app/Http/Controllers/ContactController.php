@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ContactMessage;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 
 class ContactController extends Controller
@@ -43,8 +43,7 @@ class ContactController extends Controller
         }
 
         try {
-            // Prepare email data
-            $data = [
+            ContactMessage::create([
                 'name' => $request->name,
                 'phone' => $request->phone,
                 'email' => $request->email,
@@ -52,27 +51,10 @@ class ContactController extends Controller
                 'message' => $request->message,
                 'ip' => $request->ip(),
                 'user_agent' => $request->userAgent(),
-            ];
-
-            // Send email to admin
-            Mail::send('emails.contact', $data, function ($message) use ($data) {
-                $message->to('info@e7lal.com')
-                        ->subject('رسالة جديدة من موقع E7lal: ' . $data['subject'])
-                        ->from($data['email'], $data['name'])
-                        ->replyTo($data['email'], $data['name']);
-            });
-
-            // Also send confirmation email to user
-            Mail::send('emails.contact-confirmation', $data, function ($message) use ($data) {
-                $message->to($data['email'])
-                        ->subject('تم استلام رسالتك - E7lal')
-                        ->from('info@e7lal.com', 'E7lal.com');
-            });
+            ]);
 
             return back()->with('success', 'تم إرسال رسالتك بنجاح! سنتواصل معك في أقرب وقت ممكن.');
-
         } catch (\Exception $e) {
-            // Log the error
             \Log::error('Contact form error: ' . $e->getMessage());
 
             return back()

@@ -3,6 +3,9 @@
 @section('title', 'CRM البدل')
 
 @section('header_actions')
+    <a href="{{ route('swap-crm.contact-messages.index') }}" class="btn btn-crm-ghost btn-sm">
+        <i class="bi bi-envelope"></i> رسائل التواصل
+    </a>
     <button type="button" class="btn btn-crm-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addLeadModal">
         <i class="bi bi-plus-lg"></i> إضافة ليد
     </button>
