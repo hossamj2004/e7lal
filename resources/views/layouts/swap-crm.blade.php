@@ -287,10 +287,10 @@
         .chat-thread {
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 4px;
             max-height: 520px;
             overflow-y: auto;
-            padding: 10px 8px;
+            padding: 8px 6px;
             background:
                 linear-gradient(180deg, rgba(26, 95, 122, 0.04), transparent 28%),
                 #e8eef1;
@@ -331,7 +331,9 @@
             overflow-wrap: anywhere;
             word-break: break-word;
             margin: 0;
-            text-align: start;
+            direction: rtl;
+            text-align: right;
+            unicode-bidi: isolate;
         }
 
         .chat-bubble--incoming {
