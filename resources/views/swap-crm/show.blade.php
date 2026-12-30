@@ -203,18 +203,19 @@
                             <div class="chat-bubble chat-bubble--{{ $chatDir }}">
                                 <div class="chat-body">{{ $message->body }}</div>
                                 <div class="chat-meta">
-                                    <span class="chat-meta-role">{{ $message->direction_label }}</span>
-                                    @if(filled($message->sender_label) && $message->sender_label !== $message->direction_label)
-                                        <span class="chat-meta-sep">·</span>
-                                        <span class="chat-meta-sender">{{ $message->sender_label }}</span>
-                                    @endif
+                                    <span class="chat-meta-who">
+                                        <span class="chat-meta-role">{{ $message->direction_label }}</span>
+                                        @if(filled($message->sender_label) && $message->sender_label !== $message->direction_label)
+                                            <span class="chat-meta-sep">·</span>
+                                            <span class="chat-meta-sender">{{ $message->sender_label }}</span>
+                                        @endif
+                                        @if($message->from_paste)
+                                            <span class="chat-meta-sep">·</span>
+                                            <span class="chat-meta-paste">لصق</span>
+                                        @endif
+                                    </span>
                                     @if($message->formatted_sent_at)
-                                        <span class="chat-meta-sep">·</span>
                                         <time class="chat-meta-time" datetime="{{ optional($message->sent_at)->toIso8601String() }}">{{ $message->formatted_sent_at }}</time>
-                                    @endif
-                                    @if($message->from_paste)
-                                        <span class="chat-meta-sep">·</span>
-                                        <span class="chat-meta-paste">لصق</span>
                                     @endif
                                 </div>
                             </div>

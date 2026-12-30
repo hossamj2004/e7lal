@@ -316,6 +316,7 @@
         }
 
         .chat-bubble {
+            width: fit-content;
             max-width: min(88%, 34rem);
             padding: 8px 10px 6px;
             border-radius: 14px;
@@ -330,6 +331,7 @@
             overflow-wrap: anywhere;
             word-break: break-word;
             margin: 0;
+            text-align: start;
         }
 
         .chat-bubble--incoming {
@@ -356,19 +358,28 @@
             display: flex;
             flex-wrap: wrap;
             align-items: baseline;
-            gap: 0 4px;
-            margin-top: 4px;
+            justify-content: space-between;
+            gap: 2px 10px;
+            margin-top: 5px;
             font-size: 0.74rem;
             line-height: 1.35;
             color: #526274;
             font-weight: 600;
         }
 
+        .chat-meta-who {
+            display: inline;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
         .chat-meta-time {
+            margin-inline-start: auto;
             white-space: nowrap;
             font-variant-numeric: tabular-nums;
             direction: ltr;
             unicode-bidi: embed;
+            opacity: 0.9;
         }
 
         .chat-meta-sender,
