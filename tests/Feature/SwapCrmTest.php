@@ -172,6 +172,49 @@ class SwapCrmTest extends TestCase
         ]);
     }
 
+    public function test_lead_show_renders_whatsapp_style_chat_with_cairo_times(): void
+    {
+        $lead = SwapLead::factory()->create(['client_name' => 'Karim Moghazy Kimo']);
+
+        SwapLeadMessage::query()->create([
+            'swap_lead_id' => $lead->id,
+            'direction' => 'inbound',
+            'body' => "مطلوب معاك ايه\nhttps://www.e7lal.com/cars/very-long-url-path-that-must-wrap",
+            'sender_label' => 'Karim Moghazy Kimo',
+            'sent_at' => '2026-12-26 12:23:00',
+            'from_paste' => true,
+        ]);
+
+        SwapLeadMessage::query()->create([
+            'swap_lead_id' => $lead->id,
+            'direction' => 'outbound',
+            'body' => "معايا تويوتا ياريس 2007\nأوتوماتيك",
+            'sender_label' => 'Grok Bot',
+            'sent_at' => '2026-12-27 07:23:00',
+            'from_paste' => true,
+        ]);
+
+        $inbound = $lead->messages()->where('direction', 'inbound')->first();
+        $this->assertSame('incoming', $inbound->normalized_direction);
+        $this->assertSame('العميل', $inbound->direction_label);
+        $this->assertSame(
+            $inbound->sent_at->copy()->timezone('Africa/Cairo')->format('d/m H:i'),
+            $inbound->formatted_sent_at
+        );
+
+        $response = $this->get($this->crmUrl("/leads/{$lead->id}"));
+        $response->assertOk();
+        $response->assertDontSee('>inbound<', false);
+        $response->assertDontSee('>outbound<', false);
+        $response->assertSee('chat-bubble--incoming', false);
+        $response->assertSee('chat-bubble--outgoing', false);
+        $response->assertSee('العميل', false);
+        $response->assertSee('إحنا', false);
+        $response->assertSee($inbound->formatted_sent_at, false);
+        $response->assertSee('chat-body', false);
+        $response->assertSee('overflow-wrap: anywhere', false);
+    }
+
     public function test_can_paste_whatsapp_transcript(): void
     {
         $lead = SwapLead::factory()->create(['client_name' => 'أحمد']);
