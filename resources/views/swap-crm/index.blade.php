@@ -15,25 +15,35 @@
 
 @section('content')
     <nav class="stage-tabs" aria-label="مراحل الليدات">
-        <a href="{{ route('swap-crm.index', array_filter(['q' => $search ?: null])) }}"
+        <a href="{{ route('swap-crm.index', array_filter(['q' => $search ?: null, 'city' => $city ?: null])) }}"
            class="stage-tab {{ $stage === 'all' ? 'active' : '' }}">
             الكل <span class="count">{{ $stageCounts['all'] ?? 0 }}</span>
         </a>
         @foreach(\App\Models\SwapLead::STAGES as $key => $label)
-            <a href="{{ route('swap-crm.index', array_filter(['stage' => $key, 'q' => $search ?: null])) }}"
+            <a href="{{ route('swap-crm.index', array_filter(['stage' => $key, 'q' => $search ?: null, 'city' => $city ?: null])) }}"
                class="stage-tab {{ $stage === $key ? 'active' : '' }}">
                 {{ $label }} <span class="count">{{ $stageCounts[$key] ?? 0 }}</span>
             </a>
         @endforeach
     </nav>
 
-    <form method="get" action="{{ route('swap-crm.index') }}" class="search-bar">
+    <form method="get" action="{{ route('swap-crm.index') }}" class="search-bar flex-wrap">
         @if($stage !== 'all')
             <input type="hidden" name="stage" value="{{ $stage }}">
         @endif
         <i class="bi bi-search text-muted"></i>
         <input type="search" name="q" value="{{ $search }}" placeholder="بحث بالاسم أو الهاتف أو العربية..." autocomplete="off">
+        <select name="city" class="form-select form-select-sm" aria-label="تصفية حسب مدينة العميل" style="width:auto;max-width:100%">
+            <option value="">كل المدن والمناطق</option>
+            <option value="{{ \App\Models\SwapLead::UNKNOWN_CITY }}" @selected($city === \App\Models\SwapLead::UNKNOWN_CITY)>غير معروف</option>
+            @foreach($cities as $cityOption)
+                <option value="{{ $cityOption }}" @selected($city === $cityOption)>{{ $cityOption }}</option>
+            @endforeach
+        </select>
         <button class="btn btn-sm btn-outline-secondary" type="submit">بحث</button>
+        @if($city !== '')
+            <a class="btn btn-sm btn-link" href="{{ route('swap-crm.index', array_filter(['stage' => $stage !== 'all' ? $stage : null, 'q' => $search ?: null])) }}">مسح تصفية المدينة</a>
+        @endif
     </form>
 
     @if($leads->isEmpty())
@@ -71,6 +81,23 @@
                     <div class="meta-line">
                         <strong>{{ $lead->car_title }}</strong>
                         · {{ $lead->formatted_asking_price }}
+                    </div>
+
+                    <div class="meta-line" style="overflow-wrap:anywhere">
+                        <i class="bi bi-geo-alt"></i>
+                        مكان العميل:
+                        @if(filled($lead->city))
+                            <strong>{{ $lead->city }}</strong>
+                        @else
+                            <span class="text-muted">غير معروف</span>
+                        @endif
+                        @if(filled($lead->location_details))
+                            · @if(preg_match('~^https?://~i', trim($lead->location_details)) && filter_var(trim($lead->location_details), FILTER_VALIDATE_URL))
+                                <a href="{{ trim($lead->location_details) }}" target="_blank" rel="noopener noreferrer">الخريطة</a>
+                              @else
+                                {{ \Illuminate\Support\Str::limit($lead->location_details, 100) }}
+                              @endif
+                        @endif
                     </div>
 
                     @if($lead->wanted_car || $lead->targetCar)

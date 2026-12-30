@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\EgyptianPhone;
+use App\Support\LeadLocationExtractor;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -61,6 +62,8 @@ class SwapLead extends Model
         'wanted_car',
         'meeting_at',
         'meeting_location',
+        'city',
+        'location_details',
         'closed_reason',
         'notes',
         'exchange_request_id',
@@ -79,6 +82,18 @@ class SwapLead extends Model
             $lead->phone = EgyptianPhone::display($lead->phone) ?: $lead->phone;
             $lead->stage = $lead->stage ?: self::STAGE_NEW;
             $lead->stage_entered_at = $lead->stage_entered_at ?: now();
+
+            if (blank($lead->city)) {
+                $location = LeadLocationExtractor::extract([
+                    'car_specs' => (string) $lead->car_specs,
+                    'car_title' => (string) $lead->car_title,
+                    'notes' => (string) $lead->notes,
+                ]);
+                $lead->city = $location['city'];
+                if (blank($lead->location_details) && $location['city'] !== null) {
+                    $lead->location_details = $location['location_details'];
+                }
+            }
         });
 
         static::updating(function (SwapLead $lead) {
@@ -210,9 +225,36 @@ class SwapLead extends Model
         });
     }
 
-    public static function stageCounts(?string $search = null): array
+    public const UNKNOWN_CITY = '__unknown__';
+
+    public function scopeCityFilter($query, ?string $city)
     {
-        $query = static::query();
+        if ($city === null || $city === '') {
+            return $query;
+        }
+        if ($city === self::UNKNOWN_CITY) {
+            return $query->where(function ($q) {
+                $q->whereNull('city')->orWhere('city', '');
+            });
+        }
+
+        return $query->where('city', $city);
+    }
+
+    public function locationMapUrl(): string
+    {
+        $details = trim((string) $this->location_details);
+        if (preg_match('~^https?://~i', $details) && filter_var($details, FILTER_VALIDATE_URL)) {
+            return $details;
+        }
+        $parts = array_filter([trim((string) $this->city), $details === '' ? '' : $details]);
+
+        return 'https://www.google.com/maps/search/?api=1&query='.rawurlencode(implode('، ', $parts));
+    }
+
+    public static function stageCounts(?string $search = null, ?string $city = null): array
+    {
+        $query = static::query()->cityFilter($city);
 
         if (filled($search)) {
             $query->searchFilter($search);
@@ -243,7 +285,9 @@ class SwapLead extends Model
                 ->orWhere('phone', 'like', $term)
                 ->orWhere('car_title', 'like', $term)
                 ->orWhere('wanted_car', 'like', $term)
-                ->orWhere('notes', 'like', $term);
+                ->orWhere('notes', 'like', $term)
+                ->orWhere('city', 'like', $term)
+                ->orWhere('location_details', 'like', $term);
 
             if ($normalized) {
                 $q->orWhere('phone_normalized', $normalized)

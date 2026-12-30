@@ -18,6 +18,16 @@
             <div class="meta-line">
                 {{ $lead->phone }} · {{ $lead->source_label }} · {{ $lead->stage_label }}
             </div>
+            <div class="meta-line" style="overflow-wrap:anywhere">
+                <i class="bi bi-geo-alt"></i>
+                مكان العميل: <strong>{{ $lead->city ?: 'غير معروف' }}</strong>
+                @if(filled($lead->location_details))
+                    · <span style="white-space:pre-line">{{ $lead->location_details }}</span>
+                @endif
+                @if(filled($lead->city) || filled($lead->location_details))
+                    · <a href="{{ $lead->locationMapUrl() }}" target="_blank" rel="noopener noreferrer">عرض على الخريطة</a>
+                @endif
+            </div>
         </div>
         <div class="quick-row">
             @if($lead->whatsapp_url)
@@ -137,6 +147,24 @@
                         <div class="col-12">
                             <label class="form-label">العربية المطلوبة</label>
                             <input type="text" name="wanted_car" class="form-control" value="{{ old('wanted_car', $lead->wanted_car) }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="edit-lead-city">مدينة / منطقة العميل</label>
+                            <input type="text" id="edit-lead-city" name="city" class="form-control" maxlength="255"
+                                   list="edit-lead-city-options" placeholder="مثال: العاشر من رمضان، بلبيس، الشروق"
+                                   value="{{ old('city', $lead->city) }}">
+                            <datalist id="edit-lead-city-options">
+                                @foreach(\App\Support\LeadLocationExtractor::cities() as $cityOption)
+                                    <option value="{{ $cityOption }}"></option>
+                                @endforeach
+                            </datalist>
+                            @error('city') <div class="text-danger small">{{ $message }}</div> @enderror
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="edit-lead-location-details">المكان بالتفصيل / لينك خرائط جوجل</label>
+                            <textarea id="edit-lead-location-details" name="location_details" class="form-control" rows="2"
+                                      maxlength="2000" placeholder="العنوان، علامة مميزة، أو لينك Google Maps">{{ old('location_details', $lead->location_details) }}</textarea>
+                            @error('location_details') <div class="text-danger small">{{ $message }}</div> @enderror
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">موعد المعاينة</label>
