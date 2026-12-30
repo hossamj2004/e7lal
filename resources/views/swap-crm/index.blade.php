@@ -17,6 +17,75 @@
 @endsection
 
 @section('content')
+    @php
+        $todayTotal = (int) ($todayCounts['today'] ?? 0);
+        $urgentCount = (int) ($todayCounts['urgent'] ?? 0);
+        $importantCount = (int) ($todayCounts['important'] ?? 0);
+        $overdueCount = (int) ($todayCounts['overdue'] ?? 0);
+        $actionableCount = (int) ($todayCounts['actionable'] ?? 0);
+    @endphp
+
+    {{-- Focused board: ALL open leads, ignores stage/search/city/pagination below --}}
+    <section class="today-actions" aria-labelledby="today-actions-heading">
+        <div class="today-actions__head">
+            <h2 id="today-actions-heading">المطلوب منك النهارده</h2>
+            <span class="today-actions__count">{{ $todayTotal }}</span>
+        </div>
+        <p class="today-actions__hint">
+            من كل الليدات المفتوحة (مش بس الصفحة دي) — عاجل أولاً، بعدين مهم.
+            @if($actionableCount > 0)
+                · إجمالي يحتاج فعلك: {{ $actionableCount }}
+            @endif
+        </p>
+
+        @if($urgentLeads->isEmpty() && $importantLeads->isEmpty())
+            <div class="today-actions__empty">مفيش حاجة عاجلة أو مهمة دلوقتي — راجع المتأخرين تحت لو حابب.</div>
+        @else
+            @if($urgentLeads->isNotEmpty())
+                <div class="today-group today-group--urgent">
+                    <div class="today-group__head">
+                        <h3>عاجل</h3>
+                        <span class="priority-badge priority-badge--urgent">{{ $urgentCount }}</span>
+                    </div>
+                    <div class="lead-grid">
+                        @foreach($urgentLeads as $lead)
+                            @include('swap-crm.partials.lead-card', ['lead' => $lead])
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            @if($importantLeads->isNotEmpty())
+                <div class="today-group today-group--important">
+                    <div class="today-group__head">
+                        <h3>مهم</h3>
+                        <span class="priority-badge priority-badge--important">{{ $importantCount }}</span>
+                    </div>
+                    <div class="lead-grid">
+                        @foreach($importantLeads as $lead)
+                            @include('swap-crm.partials.lead-card', ['lead' => $lead])
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        @endif
+
+        @if($overdueLeads->isNotEmpty())
+            <details class="waiting-section overdue-section">
+                <summary>
+                    <span>متأخرين / محتاجين متابعة</span>
+                    <span class="waiting-section__count">{{ $overdueCount }}</span>
+                </summary>
+                <p class="today-actions__hint mt-2 mb-2">نشاط أقدم من ١٤ يوم — مش أولوية النهارده، بس لسه محتاجين فعل منك.</p>
+                <div class="lead-grid mt-2">
+                    @foreach($overdueLeads as $lead)
+                        @include('swap-crm.partials.lead-card', ['lead' => $lead])
+                    @endforeach
+                </div>
+            </details>
+        @endif
+    </section>
+
     <nav class="stage-tabs" aria-label="مراحل الليدات">
         <a href="{{ route('swap-crm.index', array_filter(['q' => $search ?: null, 'city' => $city ?: null])) }}"
            class="stage-tab {{ $stage === 'all' ? 'active' : '' }}">
@@ -49,6 +118,8 @@
         @endif
     </form>
 
+    <h2 class="list-section-title">كل الليدات</h2>
+
     @if($leads->isEmpty())
         <div class="empty-state panel">
             <i class="bi bi-inbox" style="font-size: 2.5rem;"></i>
@@ -58,34 +129,11 @@
             </button>
         </div>
     @else
-        @if($actionNeededLeads->isNotEmpty())
-            <section class="today-actions" aria-labelledby="today-actions-heading">
-                <div class="today-actions__head">
-                    <h2 id="today-actions-heading">المطلوب منك النهارده</h2>
-                    <span class="today-actions__count">{{ $actionNeededLeads->count() }}</span>
-                </div>
-                <p class="today-actions__hint">مرتّبين حسب الأولوية ثم الأقدم — اضغط اتصال أو واتساب مباشرة.</p>
-                <div class="lead-grid">
-                    @foreach($actionNeededLeads as $lead)
-                        @include('swap-crm.partials.lead-card', ['lead' => $lead])
-                    @endforeach
-                </div>
-            </section>
-        @endif
-
-        @if($waitingLeads->isNotEmpty())
-            <details class="waiting-section {{ $actionNeededLeads->isEmpty() ? 'waiting-section--open' : '' }}" @if($actionNeededLeads->isEmpty()) open @endif>
-                <summary>
-                    <span>مستني البوت / مقفول</span>
-                    <span class="waiting-section__count">{{ $waitingLeads->count() }}</span>
-                </summary>
-                <div class="lead-grid mt-3">
-                    @foreach($waitingLeads as $lead)
-                        @include('swap-crm.partials.lead-card', ['lead' => $lead])
-                    @endforeach
-                </div>
-            </details>
-        @endif
+        <div class="lead-grid">
+            @foreach($leads as $lead)
+                @include('swap-crm.partials.lead-card', ['lead' => $lead])
+            @endforeach
+        </div>
 
         <div class="mt-3">
             {{ $leads->links() }}

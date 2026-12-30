@@ -13,7 +13,6 @@ use App\Support\LeadLocationExtractor;
 use App\Support\SwapLeadActionResolver;
 use App\Support\WhatsAppChatParser;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -30,6 +29,13 @@ class SwapCrmController extends Controller
         if ($stage !== 'all' && !array_key_exists($stage, SwapLead::STAGES)) {
             $stage = 'all';
         }
+
+        // Focused board across ALL open leads — independent of list filters/pagination.
+        $todayBoard = app(SwapLeadActionResolver::class)->buildTodayBoard();
+        $urgentLeads = $todayBoard['urgent'];
+        $importantLeads = $todayBoard['important'];
+        $overdueLeads = $todayBoard['overdue'];
+        $todayCounts = $todayBoard['counts'];
 
         $query = SwapLead::query()
             ->with(['targetCar', 'openFollowUps', 'latestMessage'])
@@ -57,7 +63,12 @@ class SwapCrmController extends Controller
             ->paginate(24)
             ->withQueryString();
 
-        [$actionNeededLeads, $waitingLeads] = $this->partitionLeadsByAction($leads->getCollection());
+        // Decorate paginated cards with resolved action badges (list only).
+        $leads->getCollection()->transform(function (SwapLead $lead) {
+            $lead->setAttribute('_resolved_action', $lead->resolvedAction());
+
+            return $lead;
+        });
 
         $stageCounts = SwapLead::stageCounts($search !== '' ? $search : null, $city);
         $outreachToday = SwapLead::todaysOutreachCount();
@@ -67,8 +78,10 @@ class SwapCrmController extends Controller
 
         return view('swap-crm.index', compact(
             'leads',
-            'actionNeededLeads',
-            'waitingLeads',
+            'urgentLeads',
+            'importantLeads',
+            'overdueLeads',
+            'todayCounts',
             'stage',
             'search',
             'city',
@@ -339,38 +352,6 @@ class SwapCrmController extends Controller
         return back()->with('success', 'تم — الإجراء اتسجّل والتالي اتظبط');
     }
 
-    /**
-     * Split page leads into "needs Hossam" vs waiting/closed, sorted by priority then age.
-     *
-     * @return array{0: Collection<int, SwapLead>, 1: Collection<int, SwapLead>}
-     */
-    protected function partitionLeadsByAction(Collection $leads): array
-    {
-        $decorate = function (SwapLead $lead) {
-            $resolved = $lead->resolvedAction();
-            $lead->setAttribute('_resolved_action', $resolved);
-            $due = $resolved['due_at'] ?? $lead->stage_entered_at;
-            $lead->setAttribute('_action_sort_priority', SwapLeadActionResolver::sortKey($resolved['priority']));
-            $lead->setAttribute('_action_sort_age', $due?->getTimestamp() ?? 0);
-
-            return $lead;
-        };
-
-        $sorted = $leads->map($decorate)->sort(function (SwapLead $a, SwapLead $b) {
-            $p = $a->getAttribute('_action_sort_priority') <=> $b->getAttribute('_action_sort_priority');
-            if ($p !== 0) {
-                return $p;
-            }
-
-            // Older due / stage age first within same priority.
-            return $a->getAttribute('_action_sort_age') <=> $b->getAttribute('_action_sort_age');
-        })->values();
-
-        $needed = $sorted->filter(fn (SwapLead $lead) => ($lead->getAttribute('_resolved_action')['is_human'] ?? false))->values();
-        $waiting = $sorted->reject(fn (SwapLead $lead) => ($lead->getAttribute('_resolved_action')['is_human'] ?? false))->values();
-
-        return [$needed, $waiting];
-    }
 
     public function importExchangeRequest(Request $request, ExchangeRequest $exchangeRequest)
     {

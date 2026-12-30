@@ -249,6 +249,10 @@
 
         .today-actions {
             margin-bottom: 22px;
+            background: rgba(255, 255, 255, 0.55);
+            border: 1px solid rgba(26, 95, 122, 0.12);
+            border-radius: 18px;
+            padding: 14px 14px 10px;
         }
 
         .today-actions__head {
@@ -281,6 +285,47 @@
             color: #5b6b7c;
             font-size: 0.9rem;
             margin-bottom: 12px;
+        }
+
+        .today-actions__empty {
+            background: #f4f8fa;
+            border-radius: 12px;
+            padding: 14px;
+            color: #5b6b7c;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .today-group {
+            margin-bottom: 14px;
+        }
+
+        .today-group__head {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .today-group__head h3 {
+            margin: 0;
+            font-size: 1.02rem;
+            font-weight: 800;
+        }
+
+        .today-group--urgent .today-group__head h3 { color: #a12828; }
+        .today-group--important .today-group__head h3 { color: #8a6200; }
+
+        .overdue-section {
+            margin-top: 8px;
+            margin-bottom: 4px;
+        }
+
+        .list-section-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            margin: 4px 0 12px;
+            color: var(--dark-color);
         }
 
         .waiting-section {

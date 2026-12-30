@@ -5,17 +5,28 @@ namespace App\Support;
 use App\Models\SwapLead;
 use App\Models\SwapLeadMessage;
 use Carbon\CarbonInterface;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Derives Hossam's next human action + priority from stage, meeting, and chat.
  *
  * Manual overrides on the lead win when set. Otherwise rules below apply.
+ *
+ * Priority is intentionally strict so عاجل stays rare:
+ * - عاجل: fresh accept / viewing ask within 48h, or unreplied inbound 4h–48h, or meeting today
+ * - مهم: actionable with activity in the last 14 days (but not in the urgent window)
+ * - عادي: human action with no activity for >14 days (shown under متأخرين)
  */
 class SwapLeadActionResolver
 {
-    /** Hours after an unreplied client message before it becomes عاجل. */
-    public const UNREPLIED_URGENT_HOURS = 4;
+    /** Unreplied inbound becomes عاجل after this many hours. */
+    public const UNREPLIED_URGENT_AFTER_HOURS = 4;
+
+    /** Unreplied inbound / fresh accept stops being عاجل after this many hours. */
+    public const URGENT_WINDOW_HOURS = 48;
+
+    /** Human actions older than this (no activity) drop to عادي / متأخرين. */
+    public const STALE_AFTER_DAYS = 14;
 
     public const ACTION_CALL_CLIENT = 'call_client';
     public const ACTION_SCHEDULE_INSPECTION = 'schedule_inspection';
@@ -37,7 +48,7 @@ class SwapLeadActionResolver
         self::ACTION_CLOSED => 'مقفول',
     ];
 
-    /** Actions that need Hossam's hands today (shown in "المطلوب منك"). */
+    /** Actions that need Hossam's hands (shown in today / متأخرين boards). */
     public const HUMAN_ACTIONS = [
         self::ACTION_CALL_CLIENT,
         self::ACTION_SCHEDULE_INSPECTION,
@@ -129,7 +140,7 @@ class SwapLeadActionResolver
     }
 
     /**
-     * @return array{action: string, priority: string, due_at: ?CarbonInterface, source: string}
+     * @return array{action: string, priority: string, due_at: ?CarbonInterface, source: string, label: string, priority_label: string, is_human: bool, activity_at: ?CarbonInterface}
      */
     public function resolve(SwapLead $lead): array
     {
@@ -142,6 +153,18 @@ class SwapLeadActionResolver
         $priority = filled($lead->priority_override) && array_key_exists($lead->priority_override, self::PRIORITIES)
             ? $lead->priority_override
             : $derived['priority'];
+
+        // Manual action override without priority: still age the priority for human actions.
+        if (
+            filled($lead->next_action_override)
+            && blank($lead->priority_override)
+            && self::isHumanAction($action)
+        ) {
+            $priority = $this->priorityForHumanSignal(
+                signalAt: $lead->next_action_due_at ?? $derived['activity_at'] ?? $lead->stage_entered_at,
+                urgentInWindow: false,
+            );
+        }
 
         $dueAt = $lead->next_action_due_at ?? $derived['due_at'];
 
@@ -157,11 +180,12 @@ class SwapLeadActionResolver
             'label' => self::label($action),
             'priority_label' => self::priorityLabel($priority),
             'is_human' => self::isHumanAction($action),
+            'activity_at' => $derived['activity_at'] ?? null,
         ];
     }
 
     /**
-     * @return array{action: string, priority: string, due_at: ?CarbonInterface}
+     * @return array{action: string, priority: string, due_at: ?CarbonInterface, activity_at: ?CarbonInterface}
      */
     public function derive(SwapLead $lead): array
     {
@@ -170,86 +194,171 @@ class SwapLeadActionResolver
                 'action' => self::ACTION_CLOSED,
                 'priority' => self::PRIORITY_NORMAL,
                 'due_at' => null,
+                'activity_at' => $this->activityAt($lead, null),
             ];
         }
 
         $lastMessage = $this->lastChatMessage($lead);
         $lastDirection = $lastMessage?->normalized_direction;
         $lastAt = $lastMessage?->sent_at;
+        $activityAt = $this->activityAt($lead, $lastAt);
         $unrepliedHours = ($lastDirection === 'incoming' && $lastAt)
-            ? $lastAt->diffInHours(now(), false)
+            ? max(0, $lastAt->diffInHours(now(), false))
             : null;
 
         // Meeting already booked → go do it.
         if ($lead->meeting_at !== null) {
             $meetingAction = $this->meetingAction($lead);
-            $priority = $this->meetingPriority($lead->meeting_at, $unrepliedHours);
 
             return [
                 'action' => $meetingAction,
-                'priority' => $priority,
+                'priority' => $this->meetingPriority($lead->meeting_at, $activityAt),
                 'due_at' => $lead->meeting_at,
+                'activity_at' => $activityAt,
             ];
         }
 
         return match ($lead->stage) {
             SwapLead::STAGE_MY_CAR_ACCEPTED => [
-                // Accepted our car — Hossam must call and arrange inspection.
                 'action' => self::ACTION_CALL_CLIENT,
-                'priority' => self::PRIORITY_URGENT,
+                'priority' => $this->priorityForHumanSignal(
+                    signalAt: $lead->stage_entered_at ?? $activityAt,
+                    urgentInWindow: true,
+                ),
                 'due_at' => $lead->stage_entered_at,
+                'activity_at' => $activityAt,
             ],
             SwapLead::STAGE_OTHER_CAR => [
                 'action' => self::ACTION_SEND_OTHER_CAR,
-                'priority' => ($unrepliedHours !== null && $unrepliedHours >= self::UNREPLIED_URGENT_HOURS)
-                    ? self::PRIORITY_URGENT
-                    : self::PRIORITY_IMPORTANT,
+                'priority' => $this->priorityForUnrepliedOrAge($unrepliedHours, $lastAt, $activityAt),
                 'due_at' => $lastAt ?? $lead->stage_entered_at,
+                'activity_at' => $activityAt,
             ],
             SwapLead::STAGE_MEET_DONE, SwapLead::STAGE_OFFER, SwapLead::STAGE_FINALIZE => [
                 'action' => self::ACTION_FINALIZE_DEAL,
-                'priority' => $lead->stage === SwapLead::STAGE_FINALIZE
-                    ? self::PRIORITY_URGENT
-                    : self::PRIORITY_IMPORTANT,
+                'priority' => $this->priorityForHumanSignal(
+                    signalAt: $lead->stage_entered_at ?? $activityAt,
+                    urgentInWindow: false,
+                ),
                 'due_at' => $lead->stage_entered_at,
+                'activity_at' => $activityAt,
             ],
-            SwapLead::STAGE_NEW => $this->deriveNewOrContacted($lead, $lastDirection, $lastAt, $unrepliedHours, waitingDefault: true),
-            SwapLead::STAGE_CONTACTED => $this->deriveNewOrContacted($lead, $lastDirection, $lastAt, $unrepliedHours, waitingDefault: false),
+            SwapLead::STAGE_NEW => $this->deriveNewOrContacted(
+                $lead,
+                $lastDirection,
+                $lastAt,
+                $unrepliedHours,
+                $activityAt,
+                waitingDefault: true
+            ),
+            SwapLead::STAGE_CONTACTED => $this->deriveNewOrContacted(
+                $lead,
+                $lastDirection,
+                $lastAt,
+                $unrepliedHours,
+                $activityAt,
+                waitingDefault: false
+            ),
             default => [
                 'action' => self::ACTION_WAITING_CLIENT,
                 'priority' => self::PRIORITY_NORMAL,
                 'due_at' => null,
+                'activity_at' => $activityAt,
             ],
         };
     }
 
     /**
-     * @return array{action: string, priority: string, due_at: ?CarbonInterface}
+     * Build the focused today board across ALL open leads (ignores list filters/pagination).
+     *
+     * @return array{
+     *   urgent: Collection<int, SwapLead>,
+     *   important: Collection<int, SwapLead>,
+     *   overdue: Collection<int, SwapLead>,
+     *   counts: array{urgent: int, important: int, overdue: int, today: int, actionable: int}
+     * }
+     */
+    public function buildTodayBoard(?Collection $leads = null): array
+    {
+        $leads ??= SwapLead::query()
+            ->where('stage', '!=', SwapLead::STAGE_CLOSED_LOST)
+            ->with(['targetCar', 'openFollowUps', 'latestMessage'])
+            ->withCount(['messages', 'openFollowUps'])
+            ->get();
+
+        $human = $leads
+            ->map(function (SwapLead $lead) {
+                $resolved = $lead->resolvedAction($this);
+                $lead->setAttribute('_resolved_action', $resolved);
+                $due = $resolved['due_at'] ?? $resolved['activity_at'] ?? $lead->stage_entered_at;
+                $lead->setAttribute('_action_sort_priority', self::sortKey($resolved['priority']));
+                $lead->setAttribute('_action_sort_age', $due?->getTimestamp() ?? 0);
+
+                return $lead;
+            })
+            ->filter(fn (SwapLead $lead) => ($lead->getAttribute('_resolved_action')['is_human'] ?? false))
+            ->sort(function (SwapLead $a, SwapLead $b) {
+                $p = $a->getAttribute('_action_sort_priority') <=> $b->getAttribute('_action_sort_priority');
+                if ($p !== 0) {
+                    return $p;
+                }
+
+                return $a->getAttribute('_action_sort_age') <=> $b->getAttribute('_action_sort_age');
+            })
+            ->values();
+
+        $urgent = $human->filter(
+            fn (SwapLead $lead) => ($lead->getAttribute('_resolved_action')['priority'] ?? '') === self::PRIORITY_URGENT
+        )->values();
+
+        $important = $human->filter(
+            fn (SwapLead $lead) => ($lead->getAttribute('_resolved_action')['priority'] ?? '') === self::PRIORITY_IMPORTANT
+        )->values();
+
+        $overdue = $human->filter(
+            fn (SwapLead $lead) => ($lead->getAttribute('_resolved_action')['priority'] ?? '') === self::PRIORITY_NORMAL
+        )->values();
+
+        return [
+            'urgent' => $urgent,
+            'important' => $important,
+            'overdue' => $overdue,
+            'counts' => [
+                'urgent' => $urgent->count(),
+                'important' => $important->count(),
+                'overdue' => $overdue->count(),
+                'today' => $urgent->count() + $important->count(),
+                'actionable' => $human->count(),
+            ],
+        ];
+    }
+
+    /**
+     * @return array{action: string, priority: string, due_at: ?CarbonInterface, activity_at: ?CarbonInterface}
      */
     protected function deriveNewOrContacted(
         SwapLead $lead,
         ?string $lastDirection,
         ?CarbonInterface $lastAt,
         ?float $unrepliedHours,
+        ?CarbonInterface $activityAt,
         bool $waitingDefault
     ): array {
-        // Client wrote and nobody answered → Hossam (or bot gap) needs a call.
         if ($lastDirection === 'incoming') {
-            $urgent = $unrepliedHours !== null && $unrepliedHours >= self::UNREPLIED_URGENT_HOURS;
-
             return [
                 'action' => self::ACTION_CALL_CLIENT,
-                'priority' => $urgent ? self::PRIORITY_URGENT : self::PRIORITY_IMPORTANT,
+                'priority' => $this->priorityForUnrepliedOrAge($unrepliedHours, $lastAt, $activityAt),
                 'due_at' => $lastAt,
+                'activity_at' => $activityAt,
             ];
         }
 
-        // Outgoing last / no chat: bot is following — Hossam waits.
         if ($waitingDefault || $lastDirection === 'outgoing' || $lastDirection === null) {
             return [
                 'action' => self::ACTION_WAITING_CLIENT,
                 'priority' => self::PRIORITY_NORMAL,
                 'due_at' => null,
+                'activity_at' => $activityAt,
             ];
         }
 
@@ -257,19 +366,87 @@ class SwapLeadActionResolver
             'action' => self::ACTION_WAITING_CLIENT,
             'priority' => self::PRIORITY_NORMAL,
             'due_at' => null,
+            'activity_at' => $activityAt,
         ];
+    }
+
+    /**
+     * Map unreplied inbound age (or general activity) onto priority.
+     */
+    protected function priorityForUnrepliedOrAge(
+        ?float $unrepliedHours,
+        ?CarbonInterface $lastAt,
+        ?CarbonInterface $activityAt
+    ): string {
+        if ($unrepliedHours !== null) {
+            if (
+                $unrepliedHours >= self::UNREPLIED_URGENT_AFTER_HOURS
+                && $unrepliedHours <= self::URGENT_WINDOW_HOURS
+            ) {
+                return self::PRIORITY_URGENT;
+            }
+
+            // Fresher than 4h: on the radar, not a fire yet.
+            if ($unrepliedHours < self::UNREPLIED_URGENT_AFTER_HOURS) {
+                return self::PRIORITY_IMPORTANT;
+            }
+
+            // Older than 48h unreplied → age by overall activity.
+            return $this->priorityForHumanSignal($lastAt ?? $activityAt, urgentInWindow: false);
+        }
+
+        return $this->priorityForHumanSignal($activityAt, urgentInWindow: false);
+    }
+
+    /**
+     * @param  bool  $urgentInWindow  When true, signal age within 48h is عاجل (e.g. my_car_accepted).
+     */
+    protected function priorityForHumanSignal(?CarbonInterface $signalAt, bool $urgentInWindow): string
+    {
+        if ($signalAt === null) {
+            return self::PRIORITY_IMPORTANT;
+        }
+
+        $hours = max(0, $signalAt->diffInHours(now(), false));
+        $days = max(0, $signalAt->diffInDays(now(), false));
+
+        if ($days > self::STALE_AFTER_DAYS) {
+            return self::PRIORITY_NORMAL;
+        }
+
+        if ($urgentInWindow && $hours <= self::URGENT_WINDOW_HOURS) {
+            return self::PRIORITY_URGENT;
+        }
+
+        return self::PRIORITY_IMPORTANT;
+    }
+
+    protected function meetingPriority(CarbonInterface $meetingAt, ?CarbonInterface $activityAt): string
+    {
+        // Meeting today (Cairo day) → must go — rare meaningful urgent.
+        $cairoToday = now('Africa/Cairo')->toDateString();
+        $meetingDay = $meetingAt->copy()->timezone('Africa/Cairo')->toDateString();
+
+        if ($meetingDay === $cairoToday) {
+            return self::PRIORITY_URGENT;
+        }
+
+        // Overdue meeting or within next day → مهم unless stale overall.
+        if ($meetingAt->lessThanOrEqualTo(now()->addDay()->endOfDay())) {
+            return $this->priorityForHumanSignal($activityAt ?? $meetingAt, urgentInWindow: false);
+        }
+
+        return $this->priorityForHumanSignal($activityAt ?? $meetingAt, urgentInWindow: false);
     }
 
     protected function meetingAction(SwapLead $lead): string
     {
         $location = mb_strtolower(trim((string) $lead->meeting_location));
 
-        // Default inspection of our stock car is at التجمع الأول.
         if ($location === '' || $this->looksLikeOurShowroom($location)) {
             return self::ACTION_MEET_AT_TAGAMOA;
         }
 
-        // Otherwise treat as going to inspect the client's car.
         return self::ACTION_INSPECT_THEIR_CAR;
     }
 
@@ -286,21 +463,21 @@ class SwapLeadActionResolver
         return false;
     }
 
-    protected function meetingPriority(CarbonInterface $meetingAt, ?float $unrepliedHours): string
+    protected function activityAt(SwapLead $lead, ?CarbonInterface $lastMessageAt): ?CarbonInterface
     {
-        if ($meetingAt->lessThanOrEqualTo(now()->endOfDay())) {
-            return self::PRIORITY_URGENT;
+        // Do not use updated_at — any CRM edit would hide real staleness.
+        $candidates = array_filter([
+            $lastMessageAt,
+            $lead->stage_entered_at,
+            $lead->meeting_at,
+            $lead->next_action_due_at,
+        ]);
+
+        if ($candidates === []) {
+            return null;
         }
 
-        if ($meetingAt->lessThanOrEqualTo(now()->addDay()->endOfDay())) {
-            return self::PRIORITY_IMPORTANT;
-        }
-
-        if ($unrepliedHours !== null && $unrepliedHours >= self::UNREPLIED_URGENT_HOURS) {
-            return self::PRIORITY_URGENT;
-        }
-
-        return self::PRIORITY_IMPORTANT;
+        return collect($candidates)->sortByDesc(fn (CarbonInterface $dt) => $dt->getTimestamp())->first();
     }
 
     protected function lastChatMessage(SwapLead $lead): ?SwapLeadMessage
