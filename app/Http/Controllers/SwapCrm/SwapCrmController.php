@@ -9,6 +9,7 @@ use App\Models\SwapLead;
 use App\Models\SwapLeadFollowUp;
 use App\Models\SwapLeadMessage;
 use App\Support\EgyptianPhone;
+use App\Support\LeadLocationExtractor;
 use App\Support\WhatsAppChatParser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,8 @@ class SwapCrmController extends Controller
     {
         $stage = $request->get('stage', 'all');
         $search = trim((string) $request->get('q', ''));
+        $cityInput = $request->query('city', '');
+        $city = is_string($cityInput) ? trim($cityInput) : '';
 
         if ($stage !== 'all' && !array_key_exists($stage, SwapLead::STAGES)) {
             $stage = 'all';
@@ -38,13 +41,21 @@ class SwapCrmController extends Controller
             $query->searchFilter($search);
         }
 
+        $query->cityFilter($city);
+        $cities = SwapLead::query()
+            ->whereNotNull('city')
+            ->where('city', '!=', '')
+            ->distinct()
+            ->orderBy('city')
+            ->pluck('city');
+
         $leads = $query
             ->orderByDesc('stage_entered_at')
             ->orderByDesc('id')
             ->paginate(24)
             ->withQueryString();
 
-        $stageCounts = SwapLead::stageCounts($search !== '' ? $search : null);
+        $stageCounts = SwapLead::stageCounts($search !== '' ? $search : null, $city);
         $outreachToday = SwapLead::todaysOutreachCount();
         $outreachCap = (int) config('swap_crm.daily_outreach_cap', 30);
         $cars = Car::query()->orderByDesc('created_at')->limit(200)->get();
@@ -54,6 +65,8 @@ class SwapCrmController extends Controller
             'leads',
             'stage',
             'search',
+            'city',
+            'cities',
             'stageCounts',
             'outreachToday',
             'outreachCap',
@@ -283,6 +296,13 @@ class SwapCrmController extends Controller
         }
 
         $lead = DB::transaction(function () use ($exchangeRequest) {
+            $importedLocation = trim((string) $exchangeRequest->location);
+            $parsedLocation = LeadLocationExtractor::extract(['exchange_location' => $importedLocation]);
+            $importedCity = $parsedLocation['city'];
+            if ($importedCity === null && $importedLocation !== '' && $parsedLocation['status'] === 'unknown') {
+                $importedCity = $importedLocation;
+            }
+
             $lead = SwapLead::create([
                 'client_name' => $exchangeRequest->user?->name ?: ('عميل ' . EgyptianPhone::display($exchangeRequest->phone)),
                 'phone' => $exchangeRequest->phone,
@@ -298,6 +318,8 @@ class SwapCrmController extends Controller
                 'asking_price' => $exchangeRequest->car_price,
                 'swap_type' => 'my_stock',
                 'meeting_location' => $exchangeRequest->location,
+                'city' => $importedCity,
+                'location_details' => $importedLocation !== '' && $importedLocation !== $importedCity ? $importedLocation : null,
                 'notes' => 'مستورد من طلب تبديل #' . $exchangeRequest->id,
                 'exchange_request_id' => $exchangeRequest->id,
             ]);
@@ -339,6 +361,8 @@ class SwapCrmController extends Controller
             'wanted_car' => ['nullable', 'string', 'max:255'],
             'meeting_at' => ['nullable', 'date'],
             'meeting_location' => ['nullable', 'string', 'max:255'],
+            'city' => ['nullable', 'string', 'max:255'],
+            'location_details' => ['nullable', 'string', 'max:2000'],
             'closed_reason' => ['nullable', 'string', 'max:500'],
             'notes' => ['nullable', 'string', 'max:5000'],
             'stage' => ['nullable', Rule::in(array_keys(SwapLead::STAGES))],
@@ -367,6 +391,13 @@ class SwapCrmController extends Controller
 
         if (!isset($validated['stage']) || blank($validated['stage'])) {
             unset($validated['stage']);
+        }
+
+        foreach (['city', 'location_details'] as $locationField) {
+            if (array_key_exists($locationField, $validated)) {
+                $value = trim((string) $validated[$locationField]);
+                $validated[$locationField] = $value === '' ? null : $value;
+            }
         }
 
         // Empty string target_car_id → null

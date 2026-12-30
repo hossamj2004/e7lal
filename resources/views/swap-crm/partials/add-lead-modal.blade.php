@@ -65,6 +65,24 @@
                             <input type="text" name="wanted_car" class="form-control" value="{{ old('wanted_car') }}">
                         </div>
                         <div class="col-md-6">
+                            <label class="form-label" for="add-lead-city">مدينة / منطقة العميل</label>
+                            <input type="text" id="add-lead-city" name="city" class="form-control" maxlength="255"
+                                   list="add-lead-city-options" placeholder="مثال: العاشر من رمضان، بلبيس، الشروق"
+                                   value="{{ old('city', null) }}">
+                            <datalist id="add-lead-city-options">
+                                @foreach(\App\Support\LeadLocationExtractor::cities() as $cityOption)
+                                    <option value="{{ $cityOption }}"></option>
+                                @endforeach
+                            </datalist>
+                            @error('city') <div class="text-danger small">{{ $message }}</div> @enderror
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="add-lead-location-details">المكان بالتفصيل / لينك خرائط جوجل</label>
+                            <textarea id="add-lead-location-details" name="location_details" class="form-control" rows="2"
+                                      maxlength="2000" placeholder="العنوان، علامة مميزة، أو لينك Google Maps">{{ old('location_details', null) }}</textarea>
+                            @error('location_details') <div class="text-danger small">{{ $message }}</div> @enderror
+                        </div>
+                        <div class="col-md-6">
                             <label class="form-label">موعد المعاينة</label>
                             <input type="datetime-local" name="meeting_at" class="form-control" value="{{ old('meeting_at') }}">
                         </div>
